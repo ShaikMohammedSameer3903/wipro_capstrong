@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "@fontsource/dm-serif-display/400.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "./styles/heroScene.css";
+
+@theme {
+  --font-serif: 'DM Serif Display', 'Iowan Old Style', Georgia, serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --color-navy: #0e1a2b;
+  --color-blue-accent: #1667c8;
+  --color-emerald-accent: #0f8b6d;
+  --color-warm-canvas: #f6f8fc;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--eh-bg-canvas);
+    color: var(--eh-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: var(--eh-navy);
+  }
+
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    color: var(--eh-navy);
+  }
+}

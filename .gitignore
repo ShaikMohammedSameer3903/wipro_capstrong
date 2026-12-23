@@ -1,0 +1,36 @@
+# Environment files (never commit real secrets)
+.env
+.env.local
+.env.*.local
+backend/.env
+backend/*/.env
+frontend/.env
+
+# Java / Maven
+backend/target/
+backend/*/target/
+*.jar
+*.war
+*.class
+.mvn/timing.properties
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE & OS
+.metadata/
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & local uploads
+*.log
+logs/
+uploads/

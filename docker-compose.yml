@@ -1,0 +1,226 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: estatehub-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: api-gateway
+    container_name: estatehub-api-gateway
+    ports:
+      - "9000:9000"
+    environment:
+      GATEWAY_PORT: 9000
+      AUTH_SERVICE_URL: http://auth-service:9001
+      USER_SERVICE_URL: http://user-service:9002
+      PROPERTY_SERVICE_URL: http://property-service:9003
+      SEARCH_SERVICE_URL: http://search-service:9004
+      ENQUIRY_SERVICE_URL: http://enquiry-service:9005
+      VISIT_SERVICE_URL: http://visit-service:9006
+      NOTIFICATION_SERVICE_URL: http://notification-service:9007
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5174}
+    depends_on:
+      - auth-service
+      - user-service
+      - property-service
+      - search-service
+      - enquiry-service
+      - visit-service
+      - notification-service
+
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: auth-service
+    container_name: estatehub-auth-service
+    ports:
+      - "9001:9001"
+    environment:
+      AUTH_SERVICE_PORT: 9001
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${AUTH_DB_NAME:-wipro-db}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unconfigured-google-client-id}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unconfigured-google-client-secret}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:5174}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5174}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-true}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  user-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: user-service
+    container_name: estatehub-user-service
+    ports:
+      - "9002:9002"
+    environment:
+      USER_SERVICE_PORT: 9002
+      DB_HOST: mysql
+      DB_PORT: 3306
+      USER_DB_NAME: ${USER_DB_NAME:-estatehub_users}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  property-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: property-service
+    container_name: estatehub-property-service
+    ports:
+      - "9003:9003"
+    environment:
+      PROPERTY_SERVICE_PORT: 9003
+      DB_HOST: mysql
+      DB_PORT: 3306
+      PROPERTY_DB_NAME: ${PROPERTY_DB_NAME:-estatehub_properties}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+    volumes:
+      - property_uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  search-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: search-service
+    container_name: estatehub-search-service
+    ports:
+      - "9004:9004"
+    environment:
+      SEARCH_SERVICE_PORT: 9004
+      DB_HOST: mysql
+      DB_PORT: 3306
+      SEARCH_DB_NAME: ${SEARCH_DB_NAME:-estatehub_search}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      PROPERTY_SERVICE_URL: http://property-service:9003
+    depends_on:
+      mysql:
+        condition: service_healthy
+      property-service:
+        condition: service_started
+
+  enquiry-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: enquiry-service
+    container_name: estatehub-enquiry-service
+    ports:
+      - "9005:9005"
+    environment:
+      ENQUIRY_SERVICE_PORT: 9005
+      DB_HOST: mysql
+      DB_PORT: 3306
+      ENQUIRY_DB_NAME: ${ENQUIRY_DB_NAME:-estatehub_enquiries}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  visit-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: visit-service
+    container_name: estatehub-visit-service
+    ports:
+      - "9006:9006"
+    environment:
+      VISIT_SERVICE_PORT: 9006
+      DB_HOST: mysql
+      DB_PORT: 3306
+      VISIT_DB_NAME: ${VISIT_DB_NAME:-estatehub_visits}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+      NOTIFICATION_SERVICE_URL: http://notification-service:9007
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-estatehub-internal-service-dev-key}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: notification-service
+    container_name: estatehub-notification-service
+    ports:
+      - "9007:9007"
+    environment:
+      NOTIFICATION_SERVICE_PORT: 9007
+      DB_HOST: mysql
+      DB_PORT: 3306
+      NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME:-estatehub_notifications}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-estatehub-internal-service-dev-key}
+      MAIL_NOTIFICATIONS_ENABLED: ${MAIL_NOTIFICATIONS_ENABLED:-false}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_GATEWAY_URL: http://localhost:9000/api
+        VITE_API_BASE_URL: http://localhost:9001/api/auth
+    container_name: estatehub-frontend
+    ports:
+      - "5174:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  mysql_data:
+  property_uploads:

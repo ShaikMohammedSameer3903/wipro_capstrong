@@ -1,0 +1,369 @@
+:root {
+  --ink: #0e1a2b;
+  --ink-2: #3f4d63;
+  --ink-3: #6b778a;
+  --blue: #1667c8;
+  --blue-2: #0f52a6;
+  --sky: #2b7fd9;
+  --white: #ffffff;
+  --white-2: rgba(255, 255, 255, 0.85);
+  --white-3: rgba(255, 255, 255, 0.55);
+  --serif: "DM Serif Display", "Iowan Old Style", Georgia, serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.eh-scene {
+  position: relative;
+  min-height: calc(100svh - 68px);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--sky);
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+.eh-poster {
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  background: var(--sky) url(/media/hero-apartments.jpg) center / cover no-repeat;
+}
+
+.eh-media-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -3;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.eh-media-layer.on {
+  opacity: 1;
+}
+
+.eh-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 17%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.86) 28%, rgba(255, 255, 255, 0.52) 48%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(0deg, rgba(8, 24, 48, 0.52) 0%, rgba(8, 24, 48, 0) 28%);
+}
+
+.eh-inner {
+  position: relative;
+  max-width: 80rem;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  padding-top: max(28px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 640px) {
+  .eh-inner {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+.eh-copy {
+  align-self: center;
+  max-width: 840px;
+}
+
+.eh-h1 {
+  margin: 0;
+  font: 400 clamp(44px, 5.4vw, 88px) / 0.98 var(--serif);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.eh-ln {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.eh-ln span {
+  display: inline-block;
+}
+
+.eh-h1 em {
+  font-style: normal;
+  color: var(--blue);
+}
+
+.eh-lede {
+  margin: 18px 0 0;
+  max-width: 540px;
+  font: 400 clamp(14.5px, 1.05vw, 16px) / 1.7 var(--sans);
+  color: var(--ink-2);
+}
+
+.eh-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  margin-top: 24px;
+}
+
+.eh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 22px 0 24px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--white);
+  font: 600 14px var(--sans);
+  box-shadow: 0 10px 30px -10px rgba(22, 103, 200, 0.7);
+  transition: background 0.35s var(--ease), scale 0.35s var(--ease);
+}
+
+.eh-pill:hover {
+  background: var(--blue-2);
+  scale: 1.03;
+}
+
+.eh-pill:active,
+.eh-play:active,
+.eh-circle:active {
+  scale: 0.95;
+}
+
+.eh-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 13.5px var(--sans);
+  color: var(--ink);
+}
+
+.eh-play .eh-disc {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(14, 26, 43, 0.35);
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 0.35s var(--ease), scale 0.35s var(--ease);
+}
+
+.eh-play:hover .eh-disc {
+  border-color: var(--ink);
+  scale: 1.06;
+}
+
+.eh-search-shell {
+  margin-top: 26px;
+}
+
+.eh-aside {
+  position: absolute;
+  right: max(clamp(16px, 4.4vw, 72px), env(safe-area-inset-right, 0px));
+  top: 24vh;
+  display: flex;
+  gap: 16px;
+  color: var(--white);
+}
+
+.eh-aside i {
+  width: 1px;
+  background: var(--white-3);
+}
+
+.eh-aside ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  display: grid;
+  gap: 9px;
+  font: 600 10.5px var(--sans);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(8, 24, 48, 0.45);
+}
+
+.eh-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  color: var(--white);
+}
+
+.eh-chapters {
+  display: flex;
+  gap: 28px;
+  --c: var(--ink);
+  --c-dim: var(--ink-3);
+  --c-track: rgba(14, 26, 43, 0.16);
+}
+
+.eh-chapters button {
+  display: grid;
+  gap: 8px;
+  min-width: 44px;
+  text-align: left;
+  font: 600 12px var(--sans);
+  letter-spacing: 0.12em;
+  color: var(--c-dim);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.4s var(--ease);
+}
+
+.eh-chapters button.on {
+  color: var(--c);
+}
+
+.eh-chapters b {
+  position: relative;
+  display: block;
+  height: 2px;
+  background: var(--c-track);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.eh-chapters b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+
+.eh-next {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.eh-next small {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+  font: 600 10.5px var(--sans);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--white-2);
+}
+
+.eh-next small b {
+  font: 400 20px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--white);
+}
+
+.eh-next small .sep {
+  height: 1px;
+  width: 100%;
+  background: var(--white-3);
+  margin: 2px 0;
+}
+
+.eh-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid var(--white-2);
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  transition: background 0.35s var(--ease), color 0.35s var(--ease);
+}
+
+.eh-circle:hover {
+  background: var(--white);
+  color: var(--ink);
+}
+
+/* Mobile frosted navigation sheet */
+.eh-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-top: max(16px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  background: rgba(250, 252, 255, 0.98);
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+}
+
+.eh-sheet-nav a {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(14, 26, 43, 0.08);
+  font: 400 32px / 1.15 var(--serif);
+  color: var(--ink);
+}
+
+.eh-sheet-nav a[aria-current="page"] {
+  color: var(--blue);
+}
+
+.eh-sheet-nav a small {
+  font: 600 11px var(--sans);
+  letter-spacing: 0.2em;
+  color: var(--blue);
+}
+
+@media (max-width: 900px) {
+  .eh-aside {
+    display: none;
+  }
+  .eh-scene::before {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.9) 46%, rgba(255, 255, 255, 0.5) 72%, rgba(255, 255, 255, 0.25) 100%),
+      linear-gradient(0deg, rgba(8, 24, 48, 0.45) 0%, rgba(8, 24, 48, 0) 24%);
+  }
+  .eh-chapters {
+    --c: var(--white);
+    --c-dim: var(--white-3);
+    --c-track: rgba(255, 255, 255, 0.28);
+  }
+}
+
+@media (max-width: 480px) {
+  .eh-next small {
+    display: none;
+  }
+  .eh-play .eh-play-label {
+    display: none;
+  }
+  .eh-h1 {
+    font-size: clamp(36px, 11vw, 48px);
+  }
+  .eh-chapters {
+    gap: 18px;
+  }
+}

@@ -1,0 +1,63 @@
+spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials RETAIN_FIRST
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - http://localhost:5174
+              - http://127.0.0.1:5174
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:9001}
+          predicates:
+            - Path=/api/auth/**,/oauth2/**,/login/oauth2/**
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:9002}
+          predicates:
+            - Path=/api/users/**,/api/agents/**,/api/admin/users/**,/api/admin/agents/**
+        - id: property-service
+          uri: ${PROPERTY_SERVICE_URL:http://localhost:9003}
+          predicates:
+            - Path=/api/properties/**,/api/categories/**,/api/admin/properties/**,/api/admin/categories/**
+        - id: search-service
+          uri: ${SEARCH_SERVICE_URL:http://localhost:9004}
+          predicates:
+            - Path=/api/search/**
+        - id: enquiry-service
+          uri: ${ENQUIRY_SERVICE_URL:http://localhost:9005}
+          predicates:
+            - Path=/api/enquiries/**,/api/agent/enquiries/**,/api/admin/enquiries/**
+        - id: visit-service
+          uri: ${VISIT_SERVICE_URL:http://localhost:9006}
+          predicates:
+            - Path=/api/visits/**,/api/agent/visits/**,/api/agent/availability/**,/api/admin/visits/**
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:9007}
+          predicates:
+            - Path=/api/notifications/**,/api/admin/notifications/**,/ws/notifications/**
+
+server:
+  port: ${GATEWAY_PORT:9000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

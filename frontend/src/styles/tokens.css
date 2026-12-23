@@ -1,0 +1,40 @@
+:root {
+  /* Unified EstateHub + Horizona Editorial Tokens */
+  --eh-bg-canvas: #f6f8fc;
+  --eh-bg-card: #ffffff;
+  --eh-navy: #0e1a2b;
+  --eh-navy-dark: #091322;
+  --eh-blue: #1667c8;
+  --eh-blue-dark: #0f52a6;
+  --eh-sky: #2b7fd9;
+  --eh-emerald: #0f8b6d;
+  --eh-emerald-dark: #0b6e56;
+  --eh-text: #0e1a2b;
+  --eh-text-2: #3f4d63;
+  --eh-muted: #6b778a;
+  --eh-border: #e3e8f0;
+  --eh-success: #16a34a;
+  --eh-warning: #d97706;
+  --eh-error: #dc2626;
+
+  --color-primary: #0e1a2b;
+  --color-primary-dark: #091322;
+  --color-accent: #1667c8;
+  --color-background: #f6f8fc;
+  --color-surface: #ffffff;
+  --color-text: #0e1a2b;
+  --color-muted: #6b778a;
+  --color-border: #e3e8f0;
+  --color-error: #dc2626;
+  --color-success: #16a34a;
+
+  --font-serif: 'DM Serif Display', 'Iowan Old Style', Georgia, serif;
+  --font-heading: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+
+  --radius-card: 18px;
+  --radius-input: 12px;
+  --input-height: 52px;
+  --button-height: 50px;
+  --container-width: 1180px;
+}
