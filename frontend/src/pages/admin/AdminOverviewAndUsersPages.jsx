@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CalendarCheck, CheckCircle2, MessageSquare, ShieldAlert, ShieldCheck, Users, XCircle, } from 'lucide-react';
+import { ArrowRight, Building2, CalendarCheck, CheckCircle2, MessageSquare, ShieldAlert, ShieldCheck, Users, XCircle, } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -72,8 +72,9 @@ export function AdminOverviewPage() {
               Monitor properties, approvals, verified agents, customer enquiries, and site visits.
             </p>
           </div>
-          <Link to="/admin/reports" className="rounded-lg bg-[#0e1a2b] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1a3a63]">
-            View Detailed Reports →
+          <Link to="/admin/reports" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0e1a2b] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1a3a63]">
+            <span>View Detailed Reports</span>
+            <ArrowRight className="h-3.5 w-3.5"/>
           </Link>
         </div>
 
@@ -87,7 +88,7 @@ export function AdminOverviewPage() {
               {analytics?.totalProperties ?? 0}
             </p>
             <p className="mt-1 text-xs text-[#0f8b6d]">
-              {analytics?.activeCount ?? 0} Active • {analytics?.pendingApprovalCount ?? 0} Pending
+              {analytics?.activeCount ?? 0} Active, {analytics?.pendingApprovalCount ?? 0} Pending
             </p>
           </div>
 
@@ -142,8 +143,9 @@ export function AdminOverviewPage() {
           <h2 className="font-[Plus_Jakarta_Sans] text-lg font-bold text-[#0e1a2b]">
             Pending Property Approvals ({pendingPage?.totalElements ?? 0})
           </h2>
-          <Link to="/admin/approvals" className="text-sm font-semibold text-[#0f8b6d] hover:underline">
-            Review Queue →
+          <Link to="/admin/approvals" className="inline-flex items-center gap-1 text-sm font-semibold text-[#0f8b6d] hover:underline">
+            <span>Review Queue</span>
+            <ArrowRight className="h-3.5 w-3.5"/>
           </Link>
         </div>
         {!pendingPage || pendingPage.content.length === 0 ? (<p className="text-sm text-[#64748b]">No listings currently waiting for approval.</p>) : (<div className="space-y-2">
@@ -152,7 +154,7 @@ export function AdminOverviewPage() {
                   <span className="font-semibold text-[#0e1a2b]">{p.propertyCode}</span> — {p.title}
                   <span className="ml-2 text-xs text-[#64748b]">({p.locality}, {p.city})</span>
                 </div>
-                <Badge variant="warning">PENDING APPROVAL</Badge>
+                <Badge variant="warning">Pending Approval</Badge>
               </div>))}
           </div>)}
       </div>

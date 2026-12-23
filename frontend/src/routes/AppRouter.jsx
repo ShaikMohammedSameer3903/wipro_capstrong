@@ -19,6 +19,7 @@ import RegisterPage from '../pages/auth/RegisterPage';
 import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
 import HomePage from '../pages/public/HomePage';
+import HomeFit360Page from '../pages/public/HomeFit360Page';
 import NotFoundPage from '../pages/public/NotFoundPage';
 import PropertyDetailsPage from '../pages/public/PropertyDetailsPage';
 import PropertySearchPage from '../pages/public/PropertySearchPage';
@@ -31,6 +32,7 @@ export default function AppRouter() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />}/>
         <Route path="/search" element={<PropertySearchPage />}/>
+        <Route path="/homefit-360" element={<HomeFit360Page />}/>
         <Route path="/buy" element={<PropertySearchPage defaultTransactionType="BUY" pageTitle="Properties for Sale in Vijayawada"/>}/>
         <Route path="/rent" element={<PropertySearchPage defaultTransactionType="RENT" pageTitle="Properties for Rent in Vijayawada"/>}/>
         <Route path="/properties/:id" element={<PropertyDetailsPage />}/>

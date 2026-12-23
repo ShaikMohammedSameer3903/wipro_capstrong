@@ -63,3 +63,13 @@ export async function uploadPropertyImages(propertyId, files, coverIndex = 0) {
 export async function deletePropertyImage(propertyId, imageId) {
     await apiClient.delete(`/properties/${propertyId}/images/${imageId}`);
 }
+
+export async function analyzeHomeFitPortfolio(payload) {
+    const res = await apiClient.post('/properties/homefit-360', payload);
+    return res.data;
+}
+
+export async function analyzePropertyHomeFit(propertyId, payload) {
+    const res = await apiClient.post(`/properties/${propertyId}/homefit-360`, payload);
+    return res.data;
+}

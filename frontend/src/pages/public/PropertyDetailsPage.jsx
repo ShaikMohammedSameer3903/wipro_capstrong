@@ -6,13 +6,14 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Skeleton } from '../../components/common/Skeleton';
+import { HomeFitScoreCard } from '../../components/property/HomeFitScoreCard';
 import { PropertyMap } from '../../components/property/PropertyMap';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { extractApiErrorMessage } from '../../services/apiClient';
 import { submitEnquiry } from '../../services/enquiryService';
 import { getAvailableSlots, scheduleVisit, } from '../../services/visitService';
-import { getPropertyById, resolvePropertyImageUrl, } from '../../services/propertyService';
+import { analyzePropertyHomeFit, getPropertyById, resolvePropertyImageUrl, } from '../../services/propertyService';
 import { formatAreaUnitLabel, formatInrPrice, } from '../../services/searchService';
 import { addComparison, addFavourite, removeFavourite, } from '../../services/userService';
 
@@ -23,6 +24,10 @@ const DOC_STATUS_LABELS = {
     NOT_UPLOADED: { label: 'Not Uploaded', variant: 'neutral' },
     NOT_APPLICABLE: { label: 'Not Applicable', variant: 'neutral' },
 };
+
+function createIdempotencyKey(prefix) {
+    return `${prefix}-${crypto.randomUUID()}`;
+}
 
 function nextWorkingDayIso() {
     const candidate = new Date();
@@ -52,6 +57,29 @@ export default function PropertyDetailsPage() {
     const [visitPhone, setVisitPhone] = useState('');
     const [visitNotes, setVisitNotes] = useState('');
     const [visitIdempotencyKey, setVisitIdempotencyKey] = useState(() => `visit-${Date.now()}`);
+    const [homeFitBudget, setHomeFitBudget] = useState('6000000');
+    const [homeFitResult, setHomeFitResult] = useState(null);
+
+    const homeFitMutation = useMutation({
+        mutationFn: () => analyzePropertyHomeFit(id, {
+            transactionType: property?.transactionType || 'BUY',
+            maxBudget: homeFitBudget ? Number(homeFitBudget) : null,
+            preferredCity: property?.city || 'Vijayawada',
+            preferredLocality: property?.locality || '',
+            minBedrooms: property?.bedrooms || 2,
+            familyNeedSchools: true,
+            familyNeedHospitals: true,
+            commuteNeedTransport: true,
+            needSecurityAndLift: true,
+            preferNegotiable: true,
+        }),
+        onSuccess: (res) => {
+            setHomeFitResult(res);
+        },
+        onError: (err) => {
+            showToast(extractApiErrorMessage(err, 'Unable to run HomeFit 360 check.'), 'error');
+        },
+    });
 
     const { data: property, isLoading, isError, error, refetch, } = useQuery({
         queryKey: ['property-detail', id],
@@ -81,7 +109,7 @@ export default function PropertyDetailsPage() {
             showToast('Enquiry submitted! The assigned agent has been notified.', 'success');
             setEnquiryOpen(false);
             setEnqMessage('');
-            setIdempotencyKey(`enq-${Date.now()}`);
+            setIdempotencyKey(createIdempotencyKey('enq'));
         },
         onError: (err) => {
             showToast(extractApiErrorMessage(err, 'Unable to submit enquiry.'), 'error');
@@ -120,7 +148,7 @@ export default function PropertyDetailsPage() {
             setVisitOpen(false);
             setSelectedSlotStart('');
             setVisitNotes('');
-            setVisitIdempotencyKey(`visit-${Date.now()}`);
+            setVisitIdempotencyKey(createIdempotencyKey('visit'));
         },
         onError: (err) => {
             showToast(extractApiErrorMessage(err, 'Unable to schedule site visit.'), 'error');
@@ -714,6 +742,45 @@ export default function PropertyDetailsPage() {
                   Share
                 </Button>
               </div>
+            </section>
+
+            {/* HOMEFIT 360 SUITABILITY PANEL */}
+            <section className="rounded-2xl border border-[#e3e8f0] bg-white p-6 shadow-xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-[Plus_Jakarta_Sans] text-sm font-bold text-[#0e1a2b]">
+                  HomeFit 360 Suitability Check
+                </h2>
+                <Link to="/homefit-360" className="text-xs font-semibold text-[#1667c8] hover:underline">
+                  Full Analyzer
+                </Link>
+              </div>
+              <p className="text-xs text-[#6b778a]">
+                Evaluate this property against your target budget, lifestyle needs, and document status.
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  id="detail-homefit-budget"
+                  type="number"
+                  min="0"
+                  aria-label="Target budget in INR"
+                  value={homeFitBudget}
+                  onChange={(e) => setHomeFitBudget(e.target.value)}
+                  placeholder="Budget (₹)"
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => homeFitMutation.mutate()}
+                  disabled={homeFitMutation.isPending}
+                >
+                  {homeFitMutation.isPending ? 'Scoring...' : 'Analyze'}
+                </Button>
+              </div>
+              {homeFitResult && (
+                <div className="pt-2">
+                  <HomeFitScoreCard recommendation={homeFitResult} compact/>
+                </div>
+              )}
             </section>
           </div>
         </aside>

@@ -15,6 +15,7 @@ const NAV_LINKS = [
     { to: '/buy', label: 'Buy' },
     { to: '/rent', label: 'Rent' },
     { to: '/search', label: 'Search' },
+    { to: '/homefit-360', label: 'HomeFit 360' },
     { to: '/agents', label: 'Agents' },
     { to: '/about', label: 'About' },
     { to: '/contact', label: 'Contact' },
@@ -96,8 +97,8 @@ export function Navbar() {
           <img src="/logo.png" alt="EstateHub — Vijayawada Real Estate" className="h-10 w-auto object-contain sm:h-11"/>
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
-          {NAV_LINKS.map((item) => (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn('relative rounded-lg px-3 py-2 text-sm font-medium transition-colors', isActive
+        <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
+          {NAV_LINKS.map((item) => (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn('relative whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors', isActive
                 ? 'font-semibold text-[#0e1a2b] after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#1667c8]'
                 : 'text-[#3f4d63] hover:bg-slate-100 hover:text-[#0e1a2b]')}>
               {item.label}

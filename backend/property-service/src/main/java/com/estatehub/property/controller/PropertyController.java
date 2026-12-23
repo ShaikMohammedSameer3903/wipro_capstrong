@@ -1,10 +1,14 @@
 package com.estatehub.property.controller;
 
+import com.estatehub.property.dto.HomeFitRecommendationDto;
+import com.estatehub.property.dto.HomeFitRequestDto;
+import com.estatehub.property.dto.HomeFitResponseDto;
 import com.estatehub.property.dto.PropertyDetailDto;
 import com.estatehub.property.dto.PropertyDocumentDto;
 import com.estatehub.property.dto.PropertyImageDto;
 import com.estatehub.property.dto.PropertyRequestDto;
 import com.estatehub.property.security.JwtAuthenticationFilter.AuthenticatedPrincipal;
+import com.estatehub.property.service.HomeFitService;
 import com.estatehub.property.service.ImageStorageService;
 import com.estatehub.property.service.PropertyManagementService;
 import jakarta.validation.Valid;
@@ -30,13 +34,16 @@ public class PropertyController {
 
     private final PropertyManagementService propertyService;
     private final ImageStorageService imageStorageService;
+    private final HomeFitService homeFitService;
 
     public PropertyController(
             PropertyManagementService propertyService,
-            ImageStorageService imageStorageService
+            ImageStorageService imageStorageService,
+            HomeFitService homeFitService
     ) {
         this.propertyService = propertyService;
         this.imageStorageService = imageStorageService;
+        this.homeFitService = homeFitService;
     }
 
     @GetMapping
@@ -93,6 +100,21 @@ public class PropertyController {
     @GetMapping("/{id}/documents")
     public ResponseEntity<List<PropertyDocumentDto>> getPropertyDocuments(@PathVariable Long id) {
         return ResponseEntity.ok(propertyService.getPropertyDocuments(id));
+    }
+
+    @PostMapping("/homefit-360")
+    public ResponseEntity<HomeFitResponseDto> analyzeHomeFitPortfolio(
+            @Valid @RequestBody(required = false) HomeFitRequestDto request
+    ) {
+        return ResponseEntity.ok(homeFitService.evaluatePortfolio(request));
+    }
+
+    @PostMapping("/{id}/homefit-360")
+    public ResponseEntity<HomeFitRecommendationDto> analyzeHomeFitProperty(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) HomeFitRequestDto request
+    ) {
+        return ResponseEntity.ok(homeFitService.evaluateSingleProperty(id, request));
     }
 
     @PostMapping

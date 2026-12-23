@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { BarChart3, Bell, Building2, CalendarCheck, CheckSquare, Clock, FileText, FolderKanban, GitCompareArrows, Heart, LayoutDashboard, MessageSquare, PlusCircle, Settings, ShieldCheck, UserCheck, Users, } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarCheck, CheckSquare, Clock, Compass, FileText, FolderKanban, GitCompareArrows, Heart, LayoutDashboard, MessageSquare, PlusCircle, Settings, ShieldCheck, UserCheck, Users, } from 'lucide-react';
 
 function icon(Component) {
     return createElement(Component, { className: 'h-4 w-4' });
@@ -7,6 +7,7 @@ function icon(Component) {
 
 export const CUSTOMER_NAV_ITEMS = [
     { to: '/customer/dashboard', label: 'Overview', icon: icon(LayoutDashboard), end: true },
+    { to: '/homefit-360', label: 'HomeFit 360', icon: icon(Compass) },
     { to: '/customer/profile', label: 'My Profile', icon: icon(UserCheck) },
     { to: '/customer/saved', label: 'Saved Properties', icon: icon(Heart) },
     { to: '/customer/compare', label: 'Compare Properties', icon: icon(GitCompareArrows) },

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2, } from 'lucide-react';
+import { CalendarCheck, Compass, Heart, Search, Trash2, } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -16,6 +16,13 @@ import { resolvePropertyImageUrl } from '../../services/propertyService';
 import { formatInrPrice } from '../../services/searchService';
 import { getCustomerProfile, listComparisons, listFavourites, removeComparison, removeFavourite, updateCustomerProfile, } from '../../services/userService';
 import { getMyVisits } from '../../services/visitService';
+
+function formatStatusLabel(status) {
+    return (status || '')
+        .toLowerCase()
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
 
 export function CustomerOverviewPage() {
     const { user } = useAuth();
@@ -65,13 +72,31 @@ export function CustomerOverviewPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#e3e8f0] bg-white p-6">
-        <div className="flex items-center justify-between">
+      <div className="rounded-2xl border border-[#e3e8f0] bg-white p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-[Plus_Jakarta_Sans] text-lg font-bold text-[#0e1a2b]">
             Quick Actions
           </h2>
-          <Link to="/search?city=Vijayawada" className="text-sm font-semibold text-[#0f8b6d] hover:underline">
-            Search Vijayawada Properties →
+          <Link to="/search?city=Vijayawada" className="text-sm font-semibold text-[#1667c8] hover:underline">
+            Browse All Properties
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link to="/homefit-360" className="flex items-center gap-3 rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-sm font-semibold text-[#0e1a2b] transition hover:border-[#1667c8] hover:bg-white">
+            <Compass className="h-4 w-4 text-[#1667c8]"/>
+            <span>HomeFit 360 Check</span>
+          </Link>
+          <Link to="/search?city=Vijayawada" className="flex items-center gap-3 rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-sm font-semibold text-[#0e1a2b] transition hover:border-[#1667c8] hover:bg-white">
+            <Search className="h-4 w-4 text-[#1667c8]"/>
+            <span>Search Vijayawada</span>
+          </Link>
+          <Link to="/customer/saved" className="flex items-center gap-3 rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-sm font-semibold text-[#0e1a2b] transition hover:border-[#1667c8] hover:bg-white">
+            <Heart className="h-4 w-4 text-[#0f8b6d]"/>
+            <span>Saved Shortlist</span>
+          </Link>
+          <Link to="/customer/visits" className="flex items-center gap-3 rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-sm font-semibold text-[#0e1a2b] transition hover:border-[#1667c8] hover:bg-white">
+            <CalendarCheck className="h-4 w-4 text-[#0f8b6d]"/>
+            <span>Scheduled Visits</span>
           </Link>
         </div>
       </div>
@@ -86,29 +111,19 @@ export function CustomerProfilePage() {
         queryFn: getCustomerProfile,
     });
 
-    const [fullName, setFullName] = useState('');
-    const [phone, setPhone] = useState('');
-    const [preferredCity, setPreferredCity] = useState('');
-    const [preferredLocality, setPreferredLocality] = useState('');
-    const [initialized, setInitialized] = useState(false);
-
-    if (profile && !initialized) {
-        setFullName(profile.fullName || '');
-        setPhone(profile.phone || '');
-        setPreferredCity(profile.preferredCity || 'Vijayawada');
-        setPreferredLocality(profile.preferredLocality || '');
-        setInitialized(true);
-    }
+    const [draft, setDraft] = useState(null);
+    const formValues = draft ?? {
+        fullName: profile?.fullName || '',
+        phone: profile?.phone || '',
+        preferredCity: profile?.preferredCity || 'Vijayawada',
+        preferredLocality: profile?.preferredLocality || '',
+    };
 
     const mutation = useMutation({
-        mutationFn: () => updateCustomerProfile({
-            fullName,
-            phone,
-            preferredCity,
-            preferredLocality,
-        }),
+        mutationFn: () => updateCustomerProfile(formValues),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['customer-profile'] });
+            setDraft(null);
             showToast('Profile saved successfully.', 'success');
         },
         onError: (err) => showToast(extractApiErrorMessage(err), 'error'),
@@ -124,11 +139,11 @@ export function CustomerProfilePage() {
         <h1 className="font-[Plus_Jakarta_Sans] text-xl font-bold text-[#0e1a2b]">My Profile</h1>
         {isLoading ? (<Skeleton className="h-40 w-full"/>) : (<>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)}/>
+              <Input label="Full Name" value={formValues.fullName} onChange={(e) => setDraft({ ...formValues, fullName: e.target.value })}/>
               <Input label="Email" value={profile?.email || ''} disabled/>
-              <Input label="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)}/>
-              <Input label="Preferred City" value={preferredCity} onChange={(e) => setPreferredCity(e.target.value)}/>
-              <Input label="Preferred Locality" value={preferredLocality} onChange={(e) => setPreferredLocality(e.target.value)} placeholder="Benz Circle, Patamata..."/>
+              <Input label="Phone Number" value={formValues.phone} onChange={(e) => setDraft({ ...formValues, phone: e.target.value })}/>
+              <Input label="Preferred City" value={formValues.preferredCity} onChange={(e) => setDraft({ ...formValues, preferredCity: e.target.value })}/>
+              <Input label="Preferred Locality" value={formValues.preferredLocality} onChange={(e) => setDraft({ ...formValues, preferredLocality: e.target.value })} placeholder="Benz Circle, Patamata..."/>
             </div>
             <Button type="submit" variant="accent" loading={mutation.isPending}>
               Save Profile
@@ -271,7 +286,7 @@ export function ComparedPropertiesPage() {
                   <td className="py-2.5 pr-4 font-semibold text-[#64748b]">Verification</td>
                   {items.map((i) => (<td key={i.id} className="py-2.5 px-3">
                       <Badge variant={i.verificationStatus === 'VERIFIED' ? 'emerald' : 'warning'}>
-                        {i.verificationStatus}
+                        {formatStatusLabel(i.verificationStatus)}
                       </Badge>
                     </td>))}
                 </tr>
@@ -329,12 +344,12 @@ export function MyEnquiriesPage() {
                       {enq.propertyTitle}
                     </Link>
                     <p className="text-xs text-[#64748b]">
-                      {enq.propertyCode} • Agent: {enq.agentName}
+                      {enq.propertyCode} | Agent: {enq.agentName}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={enq.status === 'CLOSED' || enq.status === 'CANCELLED' ? 'neutral' : 'emerald'}>
-                      {enq.status}
+                      {formatStatusLabel(enq.status)}
                     </Badge>
                     {enq.status !== 'CANCELLED' && enq.status !== 'CLOSED' && (<Button variant="ghost" size="sm" onClick={() => cancelMutation.mutate(enq.id)}>
                         Cancel

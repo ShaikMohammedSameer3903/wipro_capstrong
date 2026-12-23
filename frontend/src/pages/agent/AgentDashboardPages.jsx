@@ -54,7 +54,7 @@ export function AgentOverviewPage() {
           </div>
           <Badge variant={profile?.verificationStatus === 'VERIFIED' ? 'emerald' : 'warning'}>
             <UserCheck className="h-3.5 w-3.5"/>
-            {profile?.verificationStatus || 'PENDING'}
+            {profile?.verificationStatus === 'VERIFIED' ? 'Verified' : 'Pending Review'}
           </Badge>
         </div>
 
@@ -154,12 +154,11 @@ export function AgentEnquiriesPage() {
                   {enq.propertyTitle} ({enq.propertyCode})
                 </p>
                 <p className="text-xs text-[#64748b]">
-                  From: <strong>{enq.customerName}</strong> • {enq.customerEmail} •{' '}
-                  {enq.customerPhone}
+                  From: <strong>{enq.customerName}</strong> ({enq.customerEmail}, {enq.customerPhone})
                 </p>
               </div>
               <Badge variant={enq.status === 'NEW' ? 'warning' : 'emerald'}>
-                {enq.status}
+                {enq.status.replace(/_/g, ' ')}
               </Badge>
             </div>
 
@@ -209,42 +208,33 @@ export function AgentProfilePage() {
         queryFn: getMyAgentProfile,
     });
 
-    const [fullName, setFullName] = useState('');
-    const [phone, setPhone] = useState('');
-    const [agencyName, setAgencyName] = useState('');
-    const [reraNumber, setReraNumber] = useState('');
-    const [experienceYears, setExperienceYears] = useState('0');
-    const [primaryLocality, setPrimaryLocality] = useState('');
-    const [bio, setBio] = useState('');
-    const [verificationDocUrl, setVerificationDocUrl] = useState('');
-    const [initialized, setInitialized] = useState(false);
-
-    if (profile && !initialized) {
-        setFullName(profile.fullName || '');
-        setPhone(profile.phone || '');
-        setAgencyName(profile.agencyName || '');
-        setReraNumber(profile.reraRegistrationNumber || '');
-        setExperienceYears(String(profile.experienceYears || 0));
-        setPrimaryLocality(profile.primaryLocality || '');
-        setBio(profile.bio || '');
-        setVerificationDocUrl(profile.verificationDocumentUrl || '');
-        setInitialized(true);
-    }
+    const [draft, setDraft] = useState(null);
+    const formValues = draft ?? {
+        fullName: profile?.fullName || '',
+        phone: profile?.phone || '',
+        agencyName: profile?.agencyName || '',
+        reraNumber: profile?.reraRegistrationNumber || '',
+        experienceYears: String(profile?.experienceYears || 0),
+        primaryLocality: profile?.primaryLocality || '',
+        bio: profile?.bio || '',
+        verificationDocUrl: profile?.verificationDocumentUrl || '',
+    };
 
     const mutation = useMutation({
         mutationFn: () => updateMyAgentProfile({
-            fullName,
-            phone,
-            agencyName,
-            reraRegistrationNumber: reraNumber,
-            experienceYears: Number(experienceYears) || 0,
+            fullName: formValues.fullName,
+            phone: formValues.phone,
+            agencyName: formValues.agencyName,
+            reraRegistrationNumber: formValues.reraNumber,
+            experienceYears: Number(formValues.experienceYears) || 0,
             city: 'Vijayawada',
-            primaryLocality,
-            bio,
-            verificationDocumentUrl: verificationDocUrl,
+            primaryLocality: formValues.primaryLocality,
+            bio: formValues.bio,
+            verificationDocumentUrl: formValues.verificationDocUrl,
         }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['my-agent-profile'] });
+            setDraft(null);
             showToast('Agent profile updated.', 'success');
         },
         onError: (err) => showToast(extractApiErrorMessage(err), 'error'),
@@ -262,27 +252,27 @@ export function AgentProfilePage() {
             Agent Profile &amp; Verification Status
           </h1>
           <Badge variant={profile?.verificationStatus === 'VERIFIED' ? 'emerald' : 'warning'}>
-            {profile?.verificationStatus || 'PENDING'}
+            {profile?.verificationStatus === 'VERIFIED' ? 'Verified' : 'Pending Review'}
           </Badge>
         </div>
 
         {isLoading ? (<Skeleton className="h-44 w-full"/>) : (<>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)}/>
-              <Input label="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)}/>
-              <Input label="Agency Name" value={agencyName} onChange={(e) => setAgencyName(e.target.value)}/>
-              <Input label="RERA Registration Reference" value={reraNumber} onChange={(e) => setReraNumber(e.target.value)}/>
-              <Input label="Experience (Years)" type="number" value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)}/>
-              <Input label="Primary Locality (Vijayawada)" value={primaryLocality} onChange={(e) => setPrimaryLocality(e.target.value)}/>
+              <Input label="Full Name" value={formValues.fullName} onChange={(e) => setDraft({ ...formValues, fullName: e.target.value })}/>
+              <Input label="Phone Number" value={formValues.phone} onChange={(e) => setDraft({ ...formValues, phone: e.target.value })}/>
+              <Input label="Agency Name" value={formValues.agencyName} onChange={(e) => setDraft({ ...formValues, agencyName: e.target.value })}/>
+              <Input label="RERA Registration Reference" value={formValues.reraNumber} onChange={(e) => setDraft({ ...formValues, reraNumber: e.target.value })}/>
+              <Input label="Experience (Years)" type="number" value={formValues.experienceYears} onChange={(e) => setDraft({ ...formValues, experienceYears: e.target.value })}/>
+              <Input label="Primary Locality (Vijayawada)" value={formValues.primaryLocality} onChange={(e) => setDraft({ ...formValues, primaryLocality: e.target.value })}/>
             </div>
 
-            <Input label="Verification Document Reference URL" value={verificationDocUrl} onChange={(e) => setVerificationDocUrl(e.target.value)} placeholder="Link to RERA certificate / agency ID" hint="Admin review is required before your profile receives the Verified Agent badge."/>
+            <Input label="Verification Document Reference URL" value={formValues.verificationDocUrl} onChange={(e) => setDraft({ ...formValues, verificationDocUrl: e.target.value })} placeholder="Link to RERA certificate / agency ID" hint="Admin review is required before your profile receives the Verified Agent badge."/>
 
             <div className="space-y-1.5">
               <label htmlFor="agent-bio" className="block text-sm font-medium text-[#1e293b]">
                 Agent Bio
               </label>
-              <textarea id="agent-bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} className="w-full rounded-lg border border-[#e3e8f0] bg-white p-3 text-sm"/>
+              <textarea id="agent-bio" rows={3} value={formValues.bio} onChange={(e) => setDraft({ ...formValues, bio: e.target.value })} className="w-full rounded-lg border border-[#e3e8f0] bg-white p-3 text-sm"/>
             </div>
 
             <Button type="submit" variant="accent" loading={mutation.isPending}>

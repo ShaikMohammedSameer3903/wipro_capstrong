@@ -28,6 +28,10 @@ public class SecurityConfig {
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/api/properties/my").authenticated()
+                .requestMatchers(HttpMethod.POST,
+                        "/api/properties/homefit-360",
+                        "/api/properties/{id}/homefit-360"
+                ).permitAll()
                 .requestMatchers(HttpMethod.GET,
                         "/api/properties",
                         "/api/properties/search",

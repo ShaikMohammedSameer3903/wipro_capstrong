@@ -181,6 +181,46 @@ class PropertyManagementIntegrationTests {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void homeFit360RanksMatchingVijayawadaPropertiesAndHighlightsVerificationGaps() throws Exception {
+        Map<String, Object> requestPayload = Map.ofEntries(
+                Map.entry("transactionType", "BUY"),
+                Map.entry("maxBudget", 6000000),
+                Map.entry("monthlyIncome", 140000),
+                Map.entry("category", "APARTMENT"),
+                Map.entry("preferredCity", "Vijayawada"),
+                Map.entry("preferredLocality", "Benz Circle"),
+                Map.entry("minBedrooms", 2),
+                Map.entry("minAreaSqft", 1000),
+                Map.entry("familyNeedSchools", true),
+                Map.entry("familyNeedHospitals", true),
+                Map.entry("commuteNeedTransport", true),
+                Map.entry("needShopping", true),
+                Map.entry("needSecurityAndLift", true),
+                Map.entry("preferNegotiable", true),
+                Map.entry("strictVerifiedOnly", false)
+        );
+
+        mockMvc.perform(post("/api/properties/homefit-360")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestPayload)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recommendations").isArray())
+                .andExpect(jsonPath("$.recommendations[0].property.propertyCode").value("EH-1001"))
+                .andExpect(jsonPath("$.recommendations[0].suitabilityScore").isNumber())
+                .andExpect(jsonPath("$.recommendations[0].breakdown.financialScore").isNumber())
+                .andExpect(jsonPath("$.recommendations[0].whyRecommended").isArray())
+                .andExpect(jsonPath("$.recommendations[0].verificationHighlights").isArray());
+
+        mockMvc.perform(post("/api/properties/1001/homefit-360")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestPayload)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.property.propertyCode").value("EH-1001"))
+                .andExpect(jsonPath("$.fitTier").isString())
+                .andExpect(jsonPath("$.disclaimer").isString());
+    }
+
     private Map<String, Object> buildApartmentPayload(String title, int price) {
         return Map.ofEntries(
                 Map.entry("title", title),

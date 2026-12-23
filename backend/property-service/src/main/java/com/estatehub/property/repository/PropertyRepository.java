@@ -12,6 +12,7 @@ import java.util.List;
 
 public interface PropertyRepository extends JpaRepository<Property, Long>, JpaSpecificationExecutor<Property> {
     Page<Property> findByStatusAndArchivedFalse(String status, Pageable pageable);
+    List<Property> findByStatusAndArchivedFalse(String status);
     Page<Property> findByArchivedFalse(Pageable pageable);
     List<Property> findByArchivedFalse();
     List<Property> findByAgentIdAndArchivedFalseOrderByUpdatedAtDesc(Long agentId);
