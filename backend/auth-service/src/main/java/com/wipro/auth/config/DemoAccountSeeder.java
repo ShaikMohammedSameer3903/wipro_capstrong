@@ -47,7 +47,7 @@ public class DemoAccountSeeder implements CommandLineRunner {
     }
 
     private void seedAccount(String username, String email, String rawPassword, String roleName, String phone) {
-        if (userRepository.findByEmailIgnoreCase(email).isPresent() || userRepository.existsByUsername(username)) {
+        if (userRepository.findByEmailIgnoreCase(email).isPresent()) {
             return;
         }
         Role role = roleRepository.findByName(roleName)

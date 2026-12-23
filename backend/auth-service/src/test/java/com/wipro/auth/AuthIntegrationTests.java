@@ -114,6 +114,38 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void registrationAllowsSameUsernameForDifferentEmails() throws Exception {
+        Map<String, Object> firstUser = Map.of(
+                "username", "Sameer Shaik",
+                "email", "sameer1@example.com",
+                "role", "CUSTOMER",
+                "password", "StrongPass1@",
+                "confirmPassword", "StrongPass1@"
+        );
+        Map<String, Object> secondUser = Map.of(
+                "username", "Sameer Shaik",
+                "email", "sameer2@example.com",
+                "role", "AGENT",
+                "password", "StrongPass1@",
+                "confirmPassword", "StrongPass1@"
+        );
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(firstUser)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.username").value("Sameer Shaik"))
+                .andExpect(jsonPath("$.user.email").value("sameer1@example.com"));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(secondUser)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.username").value("Sameer Shaik"))
+                .andExpect(jsonPath("$.user.email").value("sameer2@example.com"));
+    }
+
+    @Test
     void loginSucceedsAndRefreshesWithRotation() throws Exception {
         registerTestUser("Anitha Agent", "anitha@example.com", "StrongPass1@", "AGENT");
 

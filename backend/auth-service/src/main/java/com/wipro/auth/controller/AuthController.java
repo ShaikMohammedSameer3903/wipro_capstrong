@@ -111,10 +111,6 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("message", "Passwords do not match."));
         }
 
-        if (userRepository.existsByUsername(username)) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Username is already taken."));
-        }
-
         if (userRepository.existsByEmailIgnoreCase(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "An account with this email already exists. Please sign in."));

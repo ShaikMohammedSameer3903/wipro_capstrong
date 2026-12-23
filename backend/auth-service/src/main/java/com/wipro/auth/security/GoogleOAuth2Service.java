@@ -158,17 +158,9 @@ public class GoogleOAuth2Service {
     }
 
     private String generateUniqueUsername(String fullName, String email) {
-        String base = (fullName != null && !fullName.isBlank())
+        return (fullName != null && !fullName.isBlank())
                 ? fullName.trim()
                 : email.substring(0, email.indexOf('@'));
-        if (!userRepository.existsByUsername(base)) {
-            return base;
-        }
-        String candidate = base + " #" + UUID.randomUUID().toString().substring(0, 6);
-        while (userRepository.existsByUsername(candidate)) {
-            candidate = base + " #" + UUID.randomUUID().toString().substring(0, 6);
-        }
-        return candidate;
     }
 
     private byte[] deriveKey(String secret) {
