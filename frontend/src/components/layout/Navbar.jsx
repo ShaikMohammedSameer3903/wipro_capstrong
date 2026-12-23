@@ -6,6 +6,7 @@ import { ArrowRight, Bell, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
+import { logoutUser } from '../../services/authService';
 import { getUnreadNotificationCount } from '../../services/notificationService';
 import { cn } from '../../utils/cn';
 import { Button } from '../common/Button';
@@ -21,8 +22,6 @@ const NAV_LINKS = [
     { to: '/contact', label: 'Contact' },
 ];
 
-const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9001/api/auth';
-
 export function Navbar() {
     const [mobileOpen, setMobileOpen] = useState(false);
     const sheetRef = useRef(null);
@@ -35,7 +34,7 @@ export function Navbar() {
     const { data: unreadCount = 0 } = useQuery({
         queryKey: ['unread-notification-count', user?.email],
         queryFn: getUnreadNotificationCount,
-        enabled: Boolean(user),
+        enabled: Boolean(user?.accessToken),
         retry: false,
     });
 
@@ -74,20 +73,12 @@ export function Navbar() {
         };
     }, [mobileOpen]);
 
-    async function handleSignOut() {
-        try {
-            await fetch(`${AUTH_API_BASE}/logout`, {
-                method: 'POST',
-                credentials: 'include',
-            });
-        }
-        catch {
-            // Clear local session even if server logout fails
-        }
+    async function handleLogout() {
+        await logoutUser();
         clearSession();
         setMobileOpen(false);
-        showToast('Signed out successfully.', 'info');
-        navigate('/');
+        showToast('Logged out successfully.', 'info');
+        navigate('/login');
     }
 
     return (<>
@@ -105,7 +96,7 @@ export function Navbar() {
             </NavLink>))}
         </nav>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           {user ? (<>
               <Link to={user.role === 'ADMIN'
                 ? '/admin/audit-logs'
@@ -121,19 +112,23 @@ export function Navbar() {
                 ? '/admin/dashboard'
                 : user.role === 'AGENT'
                     ? '/agent/dashboard'
-                    : '/customer/dashboard'} className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#1667c8] hover:bg-blue-100">
+                    : '/customer/dashboard'} className="whitespace-nowrap rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#1667c8] hover:bg-blue-100">
                 Dashboard
               </Link>
-              <Link to="/auth" className="inline-flex items-center gap-1.5 rounded-lg border border-[#e3e8f0] bg-[#f6f8fc] px-3 py-1.5 text-xs font-semibold text-[#0e1a2b] hover:bg-slate-100">
-                <ShieldCheck className="h-4 w-4 text-[#1667c8]"/>
-                <span>{user.username}</span>
+              <Link to={user.role === 'ADMIN'
+                ? '/admin/dashboard'
+                : user.role === 'AGENT'
+                    ? '/agent/profile'
+                    : '/customer/profile'} className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-[#e3e8f0] bg-[#f6f8fc] px-2.5 py-1.5 text-xs font-semibold text-[#0e1a2b] hover:bg-slate-100">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#1667c8]"/>
+                <span className="max-w-[110px] truncate">{user.username}</span>
                 <span className="rounded bg-[#0e1a2b]/10 px-1.5 py-0.5 text-[10px] uppercase text-[#0e1a2b]">
                   {user.role}
                 </span>
               </Link>
-              <Button variant="outline" size="sm" onClick={handleSignOut}>
+              <Button variant="outline" size="sm" onClick={handleLogout}>
                 <LogOut className="h-3.5 w-3.5"/>
-                Sign Out
+                Logout
               </Button>
             </>) : (<>
               <Link to="/login" className="rounded-lg px-3.5 py-2 text-sm font-semibold text-[#0e1a2b] transition hover:bg-slate-100">
@@ -184,9 +179,9 @@ export function Navbar() {
                     <span>{user.username} — Dashboard</span>
                     <ArrowRight className="h-4 w-4"/>
                   </Link>
-                  <Button variant="outline" onClick={handleSignOut}>
+                  <Button variant="outline" onClick={handleLogout}>
                     <LogOut className="h-4 w-4"/>
-                    Sign Out
+                    Logout
                   </Button>
                 </>) : (<div className="grid grid-cols-2 gap-2">
                   <Link to="/login" onClick={() => setMobileOpen(false)} className="flex h-12 items-center justify-center rounded-full border border-[#0e1a2b]/20 text-sm font-semibold text-[#0e1a2b]">

@@ -98,7 +98,13 @@ public class PropertyController {
     }
 
     @GetMapping("/{id}/documents")
-    public ResponseEntity<List<PropertyDocumentDto>> getPropertyDocuments(@PathVariable Long id) {
+    public ResponseEntity<List<PropertyDocumentDto>> getPropertyDocuments(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedPrincipal principal
+    ) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return ResponseEntity.ok(propertyService.getPropertyDocuments(id));
     }
 

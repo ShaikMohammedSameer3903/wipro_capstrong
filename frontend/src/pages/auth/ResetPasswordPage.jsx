@@ -6,7 +6,7 @@ import { Input } from '../../components/common/Input';
 import { useToast } from '../../hooks/useToast';
 import { evaluateStrongPassword } from '../../validations/authSchemas';
 
-const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9001/api/auth';
+const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9000/api/auth';
 
 export default function ResetPasswordPage() {
     const [searchParams] = useSearchParams();

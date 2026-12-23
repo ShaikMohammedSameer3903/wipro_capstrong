@@ -26,7 +26,7 @@ public class RefreshTokenService {
     public RefreshTokenService(
             RefreshTokenRepository refreshTokenRepository,
             UserRepository userRepository,
-            @Value("${estatehub.jwt.refresh-expiration-ms:604800000}") long refreshExpirationMs
+            @Value("${estatehub.jwt.refresh-expiration-ms:10800000}") long refreshExpirationMs
     ) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.userRepository = userRepository;
@@ -88,7 +88,8 @@ public class RefreshTokenService {
         RefreshToken nextEntity = new RefreshToken();
         nextEntity.setUserId(existing.getUserId());
         nextEntity.setTokenHash(nextHash);
-        nextEntity.setExpiresAt(Instant.now().plusMillis(refreshExpirationMs));
+        // Preserve the original 3-hour deadline from initial login time instead of sliding it
+        nextEntity.setExpiresAt(existing.getExpiresAt());
         nextEntity.setRevoked(false);
         refreshTokenRepository.save(nextEntity);
 

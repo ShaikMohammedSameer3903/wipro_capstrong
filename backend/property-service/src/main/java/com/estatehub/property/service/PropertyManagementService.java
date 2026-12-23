@@ -121,7 +121,9 @@ public class PropertyManagementService {
                 throw new NoSuchElementException("Property not found.");
             }
         }
-        return PropertyMapper.toDetailDto(property);
+        return principal == null
+                ? PropertyMapper.toPublicPreviewDto(property)
+                : PropertyMapper.toDetailDto(property);
     }
 
     @Transactional(readOnly = true)

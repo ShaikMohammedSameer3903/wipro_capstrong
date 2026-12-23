@@ -59,6 +59,7 @@ public class SecurityConfig {
                         "/api/auth/verify-otp",
                         "/api/auth/reset-password",
                         "/api/auth/verify-email",
+                        "/api/auth/resend-verification-public",
                         "/api/auth/oauth2/status",
                         "/api/auth/oauth2/link-account",
                         "/api/auth/webauthn/register/**",

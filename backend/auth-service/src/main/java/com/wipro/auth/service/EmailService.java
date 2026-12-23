@@ -25,7 +25,9 @@ public class EmailService {
 
     public boolean isConfigured() {
         return mailUsername != null && !mailUsername.isBlank()
-                && mailPassword != null && !mailPassword.isBlank();
+                && !mailUsername.startsWith("your-")
+                && mailPassword != null && !mailPassword.isBlank()
+                && !mailPassword.startsWith("your-");
     }
 
     public void sendPasswordResetOtp(String toEmail, String otp, long expiryMinutes) {

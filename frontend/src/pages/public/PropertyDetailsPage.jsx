@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Bath, BedDouble, Building2, Calendar, CalendarCheck, CheckCircle2, Clock, FileCheck2, GitCompareArrows, Heart, Hospital, MapPin, Maximize2, MessageSquare, Phone, Ruler, School, Share2, ShieldAlert, ShieldCheck, ShoppingBag, TrainFront, UserCheck, } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bath, BedDouble, Building2, Calendar, CalendarCheck, CheckCircle2, Clock, FileCheck2, GitCompareArrows, Heart, Hospital, Lock, MapPin, Maximize2, MessageSquare, Phone, Ruler, School, Share2, ShieldAlert, ShieldCheck, ShoppingBag, TrainFront, UserCheck, } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -36,6 +36,26 @@ function nextWorkingDayIso() {
         candidate.setDate(candidate.getDate() + 1);
     }
     return candidate.toISOString().split('T')[0];
+}
+
+function LoginGateNotice({ title, description, loginTo, registerTo, ctaLabel = 'Sign In to View' }) {
+    return (<div className="flex flex-col gap-3 rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-3">
+        <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#1667c8]"/>
+        <div>
+          <p className="text-sm font-semibold text-[#0e1a2b]">{title}</p>
+          <p className="text-xs text-[#64748b]">{description}</p>
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <Link to={loginTo} className="rounded-lg bg-[#1667c8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0f52a6]">
+          {ctaLabel}
+        </Link>
+        {registerTo && (<Link to={registerTo} className="rounded-lg border border-[#e3e8f0] bg-white px-4 py-2 text-xs font-semibold text-[#0e1a2b] hover:bg-slate-50">
+            Register
+          </Link>)}
+      </div>
+    </div>);
 }
 
 export default function PropertyDetailsPage() {
@@ -82,7 +102,7 @@ export default function PropertyDetailsPage() {
     });
 
     const { data: property, isLoading, isError, error, refetch, } = useQuery({
-        queryKey: ['property-detail', id],
+        queryKey: ['property-detail', id, Boolean(user?.accessToken)],
         queryFn: () => getPropertyById(id),
         enabled: Boolean(id),
     });
@@ -207,10 +227,13 @@ export default function PropertyDetailsPage() {
         }
     }
 
+    const loginRedirectUrl = `/login?redirect=${encodeURIComponent(`/properties/${id}`)}`;
+    const registerRedirectUrl = `/register?redirect=${encodeURIComponent(`/properties/${id}`)}`;
+
     function openEnquiryModal() {
         if (!user) {
             showToast('Please sign in to submit an enquiry.', 'info');
-            navigate('/login');
+            navigate(loginRedirectUrl);
             return;
         }
         setEnqName((prev) => prev || user.username);
@@ -232,7 +255,7 @@ export default function PropertyDetailsPage() {
             return;
         if (!user) {
             showToast('Please sign in to save properties.', 'info');
-            navigate('/login');
+            navigate(loginRedirectUrl);
             return;
         }
         try {
@@ -267,7 +290,7 @@ export default function PropertyDetailsPage() {
             return;
         if (!user) {
             showToast('Please sign in to compare properties.', 'info');
-            navigate('/login');
+            navigate(loginRedirectUrl);
             return;
         }
         try {
@@ -346,10 +369,18 @@ export default function PropertyDetailsPage() {
                 {property.title}
               </h1>
 
-              <p className="mt-1.5 flex items-center gap-1.5 text-sm text-[#64748b]">
-                <MapPin className="h-4 w-4 text-[#0f8b6d]"/>
-                {property.locality}, {property.city}, {property.district}, {property.stateName} –{' '}
-                {property.pinCode}
+              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-[#64748b]">
+                <MapPin className="h-4 w-4 shrink-0 text-[#0f8b6d]"/>
+                {user ? (<span>
+                    {property.fullAddress ? `${property.fullAddress}, ` : ''}
+                    {property.locality}, {property.city}, {property.district}, {property.stateName} –{' '}
+                    {property.pinCode}
+                  </span>) : (<span>
+                    {property.locality}, {property.city}{' '}
+                    <Link to={loginRedirectUrl} className="ml-1 font-semibold text-[#1667c8] hover:underline">
+                      (Sign in to view full street address &amp; PIN code)
+                    </Link>
+                  </span>)}
               </p>
 
               <div className="mt-4 flex flex-wrap items-baseline gap-3">
@@ -471,7 +502,7 @@ export default function PropertyDetailsPage() {
               </h2>
             </div>
 
-            {!measurement ? (<p className="text-sm text-[#64748b]">
+            {!user ? (<LoginGateNotice title="Sign in to view detailed area & plot measurements" description="Carpet area, built-up breakdown, and exact dimensions are available after login." loginTo={loginRedirectUrl} registerTo={registerRedirectUrl} ctaLabel="Sign In"/>) : !measurement ? (<p className="text-sm text-[#64748b]">
                 Detailed area measurements have not been supplied for this property.
               </p>) : (<div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
                 {measurement.carpetArea != null && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5">
@@ -534,7 +565,7 @@ export default function PropertyDetailsPage() {
               </h2>
             </div>
 
-            {!ownership || !ownership.ownershipHistoryAvailable ? (<div className="rounded-xl border border-slate-200 bg-[#f6f8fc] p-4 text-sm text-[#475569]">
+            {!user ? (<LoginGateNotice title="Login required to view ownership history & transfer records" description="Ownership verification logs and builder/title history are protected for signed-in users." loginTo={loginRedirectUrl}/>) : !ownership || !ownership.ownershipHistoryAvailable ? (<div className="rounded-xl border border-slate-200 bg-[#f6f8fc] p-4 text-sm text-[#475569]">
                 Ownership history has not been provided or verified.
               </div>) : (<div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
@@ -591,7 +622,7 @@ export default function PropertyDetailsPage() {
               </h2>
             </div>
 
-            {property.documents && property.documents.length > 0 ? (<div className="overflow-x-auto">
+            {!user ? (<LoginGateNotice title="Sign in to inspect legal & land document verification" description="Sale deeds, EC status, RERA records, and survey approvals require an authenticated account." loginTo={loginRedirectUrl}/>) : property.documents && property.documents.length > 0 ? (<div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[#e3e8f0] text-xs uppercase text-[#64748b]">
                     <tr>
@@ -648,38 +679,50 @@ export default function PropertyDetailsPage() {
               </h2>
             </div>
 
-            <PropertyMap latitude={property.latitude} longitude={property.longitude} title={property.title} locality={property.locality} city={property.city}/>
+            {!user ? (<LoginGateNotice title="Exact address, interactive map & nearby landmarks require sign-in" description={`Currently showing general area (${property.locality}, ${property.city}). Sign in to view exact street address, PIN code, and interactive map pin.`} loginTo={loginRedirectUrl} ctaLabel="Sign In to View Map"/>) : (<>
+                <div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-sm text-[#1e293b]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#64748b]">
+                    Full Property Address
+                  </span>
+                  <p className="mt-1 font-medium text-[#0e1a2b]">
+                    {property.fullAddress ? `${property.fullAddress}, ` : ''}
+                    {property.locality}, {property.city}, {property.district}, {property.stateName} – {property.pinCode}
+                  </p>
+                </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              {property.nearbySchools && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
-                    <School className="h-4 w-4 text-[#0f8b6d]"/>
-                    Nearby Schools
-                  </p>
-                  <p className="mt-1 text-[#475569]">{property.nearbySchools}</p>
-                </div>)}
-              {property.nearbyHospitals && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
-                    <Hospital className="h-4 w-4 text-[#0f8b6d]"/>
-                    Hospitals
-                  </p>
-                  <p className="mt-1 text-[#475569]">{property.nearbyHospitals}</p>
-                </div>)}
-              {property.nearbyTransport && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
-                    <TrainFront className="h-4 w-4 text-[#0f8b6d]"/>
-                    Public Transport
-                  </p>
-                  <p className="mt-1 text-[#475569]">{property.nearbyTransport}</p>
-                </div>)}
-              {property.nearbyShopping && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
-                    <ShoppingBag className="h-4 w-4 text-[#0f8b6d]"/>
-                    Shopping Centres
-                  </p>
-                  <p className="mt-1 text-[#475569]">{property.nearbyShopping}</p>
-                </div>)}
-            </div>
+                <PropertyMap latitude={property.latitude} longitude={property.longitude} title={property.title} locality={property.locality} city={property.city}/>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {property.nearbySchools && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
+                      <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
+                        <School className="h-4 w-4 text-[#0f8b6d]"/>
+                        Nearby Schools
+                      </p>
+                      <p className="mt-1 text-[#475569]">{property.nearbySchools}</p>
+                    </div>)}
+                  {property.nearbyHospitals && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
+                      <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
+                        <Hospital className="h-4 w-4 text-[#0f8b6d]"/>
+                        Hospitals
+                      </p>
+                      <p className="mt-1 text-[#475569]">{property.nearbyHospitals}</p>
+                    </div>)}
+                  {property.nearbyTransport && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
+                      <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
+                        <TrainFront className="h-4 w-4 text-[#0f8b6d]"/>
+                        Public Transport
+                      </p>
+                      <p className="mt-1 text-[#475569]">{property.nearbyTransport}</p>
+                    </div>)}
+                  {property.nearbyShopping && (<div className="rounded-xl border border-[#e3e8f0] bg-[#f6f8fc] p-3.5 text-xs">
+                      <p className="flex items-center gap-1.5 font-semibold text-[#0e1a2b]">
+                        <ShoppingBag className="h-4 w-4 text-[#0f8b6d]"/>
+                        Shopping Centres
+                      </p>
+                      <p className="mt-1 text-[#475569]">{property.nearbyShopping}</p>
+                    </div>)}
+                </div>
+              </>)}
           </section>
         </div>
 
@@ -703,10 +746,13 @@ export default function PropertyDetailsPage() {
               </div>
 
               <div className="space-y-2.5 pt-2">
+                {!user && (<p className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-[#0e1a2b]">
+                    Please <Link to={loginRedirectUrl} className="font-semibold text-[#1667c8] underline">sign in</Link> to unlock full address, documents, agent contact, and visit booking.
+                  </p>)}
                 <Button variant="accent" size="lg" className="w-full" onClick={() => {
             if (!user) {
                 showToast('Please sign in to schedule a site visit.', 'info');
-                navigate('/login');
+                navigate(loginRedirectUrl);
                 return;
             }
             setSelectedSlotStart('');
@@ -722,7 +768,14 @@ export default function PropertyDetailsPage() {
                   Send Enquiry
                 </Button>
 
-                <Button variant="outline" className="w-full" onClick={() => showToast(`Agent contact email: ${property.agentEmail}`, 'info')}>
+                <Button variant="outline" className="w-full" onClick={() => {
+            if (!user) {
+                showToast('Please sign in to view agent contact details.', 'info');
+                navigate(loginRedirectUrl);
+                return;
+            }
+            showToast(`Agent contact email: ${property.agentEmail}`, 'info');
+        }}>
                   <Phone className="h-4 w-4"/>
                   Contact Agent
                 </Button>
@@ -794,7 +847,7 @@ export default function PropertyDetailsPage() {
         <Button variant="accent" className="flex-1" onClick={() => {
             if (!user) {
                 showToast('Please sign in to schedule a site visit.', 'info');
-                navigate('/login');
+                navigate(loginRedirectUrl);
                 return;
             }
             setSelectedSlotStart('');

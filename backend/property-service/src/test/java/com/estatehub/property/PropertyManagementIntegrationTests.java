@@ -50,7 +50,19 @@ class PropertyManagementIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.city").value("Vijayawada"))
                 .andExpect(jsonPath("$.locality").value("Benz Circle"))
-                .andExpect(jsonPath("$.bedrooms").value(2));
+                .andExpect(jsonPath("$.bedrooms").value(2))
+                .andExpect(jsonPath("$.fullAddress").doesNotExist())
+                .andExpect(jsonPath("$.pinCode").doesNotExist())
+                .andExpect(jsonPath("$.agentEmail").doesNotExist())
+                .andExpect(jsonPath("$.documents").isEmpty());
+
+        String customerToken = createJwt(501L, "viewer@example.com", "Viewer", List.of("CUSTOMER"));
+        mockMvc.perform(get("/api/properties/1001")
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullAddress").isNotEmpty())
+                .andExpect(jsonPath("$.pinCode").value("520010"))
+                .andExpect(jsonPath("$.documents").isNotEmpty());
 
         // Case study query: 2BHK Apartment in Vijayawada for Buy within 30L-60L
         mockMvc.perform(get("/api/properties/search")

@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { AgentEnquiriesPage, AgentOverviewPage, AgentProfilePage, } from '../pages/agent/AgentDashboardPages';
 import { AgentAvailabilityPage, AgentVisitsPage, } from '../pages/agent/AgentVisitsPages';
@@ -11,7 +11,6 @@ import { AgentNotificationsPage, CustomerNotificationsPage, } from '../pages/sha
 import { AdminAgentsPage, AdminOverviewPage, AdminUsersPage, } from '../pages/admin/AdminOverviewAndUsersPages';
 import { AdminApprovalsPage, AdminCategoriesPage, AdminPropertiesPage, } from '../pages/admin/AdminPropertiesAndCategoriesPages';
 import { AdminAuditLogsPage, AdminEnquiriesPage, AdminReportsPage, AdminSettingsPage, AdminVisitsPage, } from '../pages/admin/AdminOperationsAndSettingsPages';
-import AuthPortalPage from '../pages/auth/AuthPortalPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 import LoginPage from '../pages/auth/LoginPage';
 import OAuthCallbackPage from '../pages/auth/OAuthCallbackPage';
@@ -85,7 +84,7 @@ export default function AppRouter() {
         </Route>
       </Route>
 
-      <Route path="/auth" element={<AuthPortalPage />}/>
+      <Route path="/auth" element={<Navigate to="/login" replace />}/>
       <Route path="*" element={<NotFoundPage />}/>
     </Routes>);
 }

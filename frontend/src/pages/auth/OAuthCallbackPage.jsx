@@ -6,6 +6,7 @@ import { Input } from '../../components/common/Input';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { completeOAuthRoleSelection, fetchCurrentUser, linkGoogleAccount, } from '../../services/authService';
+import { refreshAccessToken } from '../../services/apiClient';
 
 export default function OAuthCallbackPage() {
     const [searchParams] = useSearchParams();
@@ -29,14 +30,20 @@ export default function OAuthCallbackPage() {
         let active = true;
 
         fetchCurrentUser()
-            .then((profile) => {
+            .then(async (profile) => {
+            if (!active)
+                return;
+            const accessToken = await refreshAccessToken();
             if (!active)
                 return;
             setSessionUser({
                 username: profile.username,
                 email: profile.email,
                 role: profile.primaryRole || 'CUSTOMER',
+                accessToken: accessToken || undefined,
                 biometricEnrolled: profile.biometricEnrolled,
+                emailVerified: profile.emailVerified ?? true,
+                loginAt: Date.now(),
             });
             showToast('Signed in with Google successfully!', 'success');
             navigate('/', { replace: true });
@@ -62,7 +69,10 @@ export default function OAuthCallbackPage() {
                 username: result.user.username,
                 email: result.user.email,
                 role: result.user.primaryRole,
+                accessToken: result.accessToken,
                 biometricEnrolled: result.user.biometricEnrolled,
+                emailVerified: result.user.emailVerified ?? true,
+                loginAt: result.loginAt || Date.now(),
             });
             showToast('Google account ready! Welcome to EstateHub.', 'success');
             navigate('/', { replace: true });
@@ -89,7 +99,10 @@ export default function OAuthCallbackPage() {
                 username: result.user.username,
                 email: result.user.email,
                 role: result.user.primaryRole,
+                accessToken: result.accessToken,
                 biometricEnrolled: result.user.biometricEnrolled,
+                emailVerified: result.user.emailVerified ?? true,
+                loginAt: result.loginAt || Date.now(),
             });
             showToast('Google account linked and signed in!', 'success');
             navigate('/', { replace: true });

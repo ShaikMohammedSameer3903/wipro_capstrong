@@ -141,6 +141,77 @@ public final class PropertyMapper {
         );
     }
 
+    /**
+     * Public property preview for unauthenticated visitors: redacts exact street address,
+     * PIN code, map coordinates, agent email, legal documents, and ownership records.
+     */
+    public static PropertyDetailDto toPublicPreviewDto(Property p) {
+        PropertyDetailDto full = toDetailDto(p);
+        return new PropertyDetailDto(
+                full.id(),
+                full.propertyCode(),
+                full.agentId(),
+                full.agentName(),
+                null,
+                full.agentVerified(),
+                full.title(),
+                full.description(),
+                full.category(),
+                full.transactionType(),
+                full.status(),
+                full.verificationStatus(),
+                full.price(),
+                full.negotiable(),
+                full.propertyCondition(),
+                full.furnishingStatus(),
+                full.stateName(),
+                full.district(),
+                full.city(),
+                full.locality(),
+                null,
+                null,
+                null,
+                null,
+                full.bedrooms(),
+                full.bathrooms(),
+                full.balconies(),
+                full.floorNumber(),
+                full.totalFloors(),
+                full.parking(),
+                full.facingDirection(),
+                full.propertyAge(),
+                full.societyName(),
+                full.maintenanceCharges(),
+                full.monthlyRent(),
+                full.securityDeposit(),
+                full.leaseDurationMonths(),
+                full.availableFrom(),
+                full.liftAvailable(),
+                full.waterSupply(),
+                full.securityAvailable(),
+                null,
+                full.landClassification(),
+                full.roadAccess(),
+                full.roadWidthFt(),
+                full.landUse(),
+                null,
+                full.nearbyInfrastructure(),
+                full.nearbySchools(),
+                full.nearbyHospitals(),
+                full.nearbyTransport(),
+                full.nearbyShopping(),
+                full.featured(),
+                full.version(),
+                full.createdAt(),
+                full.updatedAt(),
+                full.images(),
+                full.amenities(),
+                full.measurement(),
+                List.of(),
+                null
+        );
+    }
+
     public static BigDecimal computeNormalizedSqft(PropertyMeasurementDto dto) {
         if (dto == null) return null;
         BigDecimal primary = dto.superBuiltUpArea() != null ? dto.superBuiltUpArea()

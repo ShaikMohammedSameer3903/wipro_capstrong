@@ -30,6 +30,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -135,12 +137,21 @@ public class AuthController {
 
         User saved = userRepository.save(user);
         deviceSecurityService.recordRegistration(saved.getId(), saved.getEmail(), request.visitorId(), null);
-        emailVerificationService.sendVerificationEmail(saved);
+        EmailVerificationService.VerificationSendResult verificationResult =
+                emailVerificationService.sendVerificationEmail(saved);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "message", "Account created successfully. Please check your email to verify your address.",
-                "user", UserProfileDto.from(saved)
-        ));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", verificationResult.emailSent()
+                ? "Account created successfully. Please check your email inbox to verify your address."
+                : "Account created successfully. Complete email verification using the verification link.");
+        body.put("emailVerificationRequired", true);
+        body.put("emailSent", verificationResult.emailSent());
+        if (!verificationResult.emailSent() && verificationResult.verificationUrl() != null) {
+            body.put("verificationUrl", verificationResult.verificationUrl());
+        }
+        body.put("user", UserProfileDto.from(saved));
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
     @PostMapping("/login")
@@ -261,10 +272,50 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Authentication required."));
         }
         if (user.isEmailVerified()) {
-            return ResponseEntity.ok(Map.of("message", "Your email address is already verified."));
+            return ResponseEntity.ok(Map.of(
+                    "message", "Your email address is already verified.",
+                    "alreadyVerified", true
+            ));
         }
-        emailVerificationService.sendVerificationEmail(user);
-        return ResponseEntity.ok(Map.of("message", "Verification email sent."));
+        EmailVerificationService.VerificationSendResult result = emailVerificationService.sendVerificationEmail(user);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", result.emailSent()
+                ? "Verification email sent to " + user.getEmail() + "."
+                : "Verification link generated (SMTP is not configured on this environment).");
+        body.put("emailSent", result.emailSent());
+        if (!result.emailSent() && result.verificationUrl() != null) {
+            body.put("verificationUrl", result.verificationUrl());
+        }
+        return ResponseEntity.ok(body);
+    }
+
+    @PostMapping("/resend-verification-public")
+    public ResponseEntity<Map<String, Object>> resendVerificationPublic(@RequestBody WebAuthnEmailRequest request) {
+        String email = request != null && request.email() != null
+                ? request.email().trim().toLowerCase(Locale.ROOT)
+                : "";
+        if (email.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Email address is required."));
+        }
+
+        Optional<User> userOpt = userRepository.findByEmailIgnoreCase(email);
+        if (userOpt.isEmpty() || userOpt.get().isEmailVerified()) {
+            return ResponseEntity.ok(Map.of(
+                    "message", "If an unverified account exists for that email address, a verification email has been sent."
+            ));
+        }
+
+        EmailVerificationService.VerificationSendResult result =
+                emailVerificationService.sendVerificationEmail(userOpt.get());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", result.emailSent()
+                ? "Verification email sent. Check your inbox."
+                : "Verification link generated (SMTP not configured on this environment).");
+        body.put("emailSent", result.emailSent());
+        if (!result.emailSent() && result.verificationUrl() != null) {
+            body.put("verificationUrl", result.verificationUrl());
+        }
+        return ResponseEntity.ok(body);
     }
 
     @GetMapping("/oauth2/status")
@@ -570,18 +621,21 @@ public class AuthController {
         setAuthCookies(httpResponse, accessToken, refreshToken);
 
         boolean biometricEnrolled = user.isBiometricEnrolled() && webAuthnService.hasCredentials(user.getId());
-        return ResponseEntity.ok(Map.of(
-                "message", message,
-                "username", user.getUsername(),
-                "email", user.getEmail(),
-                "role", user.getPrimaryRole(),
-                "riskLevel", riskLevel,
-                "biometricEnrolled", biometricEnrolled,
-                "accessToken", accessToken,
-                "tokenType", "Bearer",
-                "expiresInSeconds", jwtService.getAccessExpirationSeconds(),
-                "user", UserProfileDto.from(user)
-        ));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", message);
+        body.put("username", user.getUsername());
+        body.put("email", user.getEmail());
+        body.put("role", user.getPrimaryRole());
+        body.put("emailVerified", user.isEmailVerified());
+        body.put("riskLevel", riskLevel);
+        body.put("biometricEnrolled", biometricEnrolled);
+        body.put("accessToken", accessToken);
+        body.put("tokenType", "Bearer");
+        body.put("expiresInSeconds", jwtService.getAccessExpirationSeconds());
+        body.put("loginAt", Instant.now().toEpochMilli());
+        body.put("sessionMaxAgeSeconds", refreshTokenService.getRefreshExpirationSeconds());
+        body.put("user", UserProfileDto.from(user));
+        return ResponseEntity.ok(body);
     }
 
     private void setAuthCookies(HttpServletResponse response, String accessToken, String refreshToken) {

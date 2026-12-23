@@ -1,16 +1,29 @@
 import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, Check, Circle, Eye, EyeOff, UserRound } from 'lucide-react';
+import { Building2, Check, Circle, Eye, EyeOff, MailCheck, Send, UserRound } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { usePageEntrance } from '../../hooks/usePageEntrance';
 import { useToast } from '../../hooks/useToast';
+import { resendVerificationEmail } from '../../services/authService';
 import { getVisitorId } from '../../utils/fingerprintService';
 import { evaluateStrongPassword, registerSchema, } from '../../validations/authSchemas';
 
-const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9001/api/auth';
+const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9000/api/auth';
+
+function toRelativeVerifyRoute(verificationUrl) {
+    if (!verificationUrl)
+        return null;
+    try {
+        const parsed = new URL(verificationUrl);
+        return `${parsed.pathname}${parsed.search}`;
+    }
+    catch {
+        return verificationUrl.startsWith('/') ? verificationUrl : null;
+    }
+}
 
 export default function RegisterPage() {
     const containerRef = useRef(null);
@@ -18,8 +31,12 @@ export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [serverError, setServerError] = useState(null);
+    const [registeredState, setRegisteredState] = useState(null);
+    const [resending, setResending] = useState(false);
     const { showToast } = useToast();
-    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const rawRedirect = searchParams.get('redirect') || '';
+    const safeRedirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
 
     const { register, handleSubmit, setValue, control, formState: { errors, isSubmitting }, } = useForm({
         resolver: zodResolver(registerSchema),
@@ -64,12 +81,72 @@ export default function RegisterPage() {
                 return;
             }
 
-            showToast('Account created successfully! Please sign in to continue.', 'success');
-            navigate('/login');
+            showToast('Account created! Verify your email address to activate notifications.', 'success');
+            setRegisteredState({
+                email: values.email.trim(),
+                emailSent: Boolean(data.emailSent),
+                verifyRoute: toRelativeVerifyRoute(data.verificationUrl),
+                message: data.message || 'Check your email inbox to verify your address.',
+            });
         }
         catch {
             setServerError('Unable to reach the authentication server. Please verify it is running.');
         }
+    }
+
+    async function handleResend() {
+        if (!registeredState?.email)
+            return;
+        setResending(true);
+        try {
+            const res = await resendVerificationEmail(registeredState.email);
+            showToast(res.message || 'Verification email sent.', 'success');
+            const nextRoute = toRelativeVerifyRoute(res.verificationUrl);
+            if (nextRoute) {
+                setRegisteredState((prev) => ({ ...prev, verifyRoute: nextRoute }));
+            }
+        }
+        catch (err) {
+            showToast(err instanceof Error ? err.message : 'Unable to resend verification email.', 'error');
+        }
+        finally {
+            setResending(false);
+        }
+    }
+
+    if (registeredState) {
+        const loginTarget = safeRedirect ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : '/login';
+        return (<div className="mx-auto flex max-w-lg items-center justify-center px-4 py-14">
+          <div className="w-full space-y-5 rounded-2xl border border-[#e3e8f0] bg-white p-8 text-center shadow-sm">
+            <MailCheck className="mx-auto h-12 w-12 text-[#1667c8]"/>
+            <h1 className="font-[DM_Serif_Display] text-3xl font-normal text-[#0e1a2b]">
+              Verify Your Email Address
+            </h1>
+            <p className="text-sm text-[#475569]">
+              We registered your EstateHub account for <strong>{registeredState.email}</strong>.{' '}
+              {registeredState.message}
+            </p>
+
+            {registeredState.verifyRoute && (<div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs text-[#0e1a2b] space-y-2">
+                <p className="font-semibold">
+                  Instant verification link (SMTP not configured on local server):
+                </p>
+                <Link to={registeredState.verifyRoute} className="inline-flex rounded-lg bg-[#1667c8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0f52a6]">
+                  Verify Email Now
+                </Link>
+              </div>)}
+
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+              <Button type="button" variant="outline" loading={resending} onClick={handleResend}>
+                <Send className="h-4 w-4"/>
+                Resend Verification Email
+              </Button>
+              <Link to={loginTarget} className="inline-flex items-center justify-center rounded-lg bg-[#0e1a2b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e293b]">
+                Proceed to Sign In
+              </Link>
+            </div>
+          </div>
+        </div>);
     }
 
     return (<div ref={containerRef} className="mx-auto flex max-w-5xl items-center justify-center px-4 py-12 sm:px-6">
@@ -179,7 +256,7 @@ export default function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-[#64748b]">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-[#0e1a2b] hover:text-[#0f8b6d]">
+            <Link to={safeRedirect ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : '/login'} className="font-semibold text-[#0e1a2b] hover:text-[#0f8b6d]">
               Sign In
             </Link>
           </p>

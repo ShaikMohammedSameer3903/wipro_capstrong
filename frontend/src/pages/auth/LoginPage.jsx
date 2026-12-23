@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { useAuth } from '../../hooks/useAuth';
@@ -12,7 +12,7 @@ import { getVisitorId } from '../../utils/fingerprintService';
 import { fetchGoogleOAuthStatus, getGoogleAuthorizationUrl } from '../../services/authService';
 import { loginSchema } from '../../validations/authSchemas';
 
-const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9001/api/auth';
+const AUTH_API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9000/api/auth';
 
 export default function LoginPage() {
     const containerRef = useRef(null);
@@ -22,6 +22,9 @@ export default function LoginPage() {
     const { setSessionUser } = useAuth();
     const { showToast } = useToast();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const rawRedirect = searchParams.get('redirect') || '';
+    const safeRedirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
 
     const { register, handleSubmit, formState: { errors, isSubmitting }, } = useForm({
         resolver: zodResolver(loginSchema),
@@ -56,9 +59,14 @@ export default function LoginPage() {
                 role: data.role || 'CUSTOMER',
                 accessToken: data.accessToken,
                 biometricEnrolled: data.biometricEnrolled,
+                emailVerified: Boolean(data.user?.emailVerified ?? data.emailVerified),
+                loginAt: typeof data.loginAt === 'number' ? data.loginAt : undefined,
             }, Boolean(values.rememberMe));
             showToast('Welcome back to EstateHub!', 'success');
-            if (data.role === 'ADMIN') {
+            if (safeRedirect) {
+                navigate(safeRedirect, { replace: true });
+            }
+            else if (data.role === 'ADMIN') {
                 navigate('/admin/dashboard');
             }
             else if (data.role === 'AGENT') {
@@ -103,8 +111,7 @@ export default function LoginPage() {
             </p>
           </div>
           <p className="text-xs text-slate-400">
-            Protected with BCrypt password hashing, device security checks, and optional
-            WebAuthn passkeys.
+            Protected with BCrypt password hashing, JWT authentication, and device security checks.
           </p>
         </div>
 
@@ -149,8 +156,8 @@ export default function LoginPage() {
             <div className="h-px flex-1 bg-[#e3e8f0]"/>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <Button type="button" variant="outline" onClick={handleGoogleAuth}>
+          <div className="grid gap-2.5">
+            <Button type="button" variant="outline" className="w-full" onClick={handleGoogleAuth}>
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
                 <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
@@ -159,17 +166,16 @@ export default function LoginPage() {
               </svg>
               Continue with Google
             </Button>
-
-            <Link to="/auth" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#e3e8f0] bg-white px-4 text-sm font-semibold text-[#0e1a2b] transition hover:bg-slate-50">
-              <KeyRound className="h-4 w-4 text-[#0f8b6d]"/>
-              Passkey Portal
-            </Link>
           </div>
 
           <p className="mt-6 text-center text-sm text-[#64748b]">
             New to EstateHub?{' '}
-            <Link to="/register" className="font-semibold text-[#0f8b6d] hover:text-[#0b6e56]">
+            <Link to={safeRedirect ? `/register?redirect=${encodeURIComponent(safeRedirect)}` : '/register'} className="font-semibold text-[#0f8b6d] hover:text-[#0b6e56]">
               Register a new account
+            </Link>
+            {' · '}
+            <Link to="/verify-email" className="font-medium text-[#1667c8] hover:underline">
+              Verify email
             </Link>
           </p>
         </div>

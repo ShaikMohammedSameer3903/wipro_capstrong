@@ -134,9 +134,15 @@ export function CustomerProfilePage() {
         mutation.mutate();
     }
 
+    const { user } = useAuth();
     return (<DashboardLayout title="Customer Portal" subtitle="Personal Profile Settings" navItems={CUSTOMER_NAV_ITEMS}>
       <form onSubmit={handleSubmit} className="rounded-2xl border border-[#e3e8f0] bg-white p-6 space-y-4">
-        <h1 className="font-[Plus_Jakarta_Sans] text-xl font-bold text-[#0e1a2b]">My Profile</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-[Plus_Jakarta_Sans] text-xl font-bold text-[#0e1a2b]">My Profile</h1>
+          <Badge variant={user?.emailVerified ? 'emerald' : 'warning'}>
+            {user?.emailVerified ? 'Email Verified' : 'Email Unverified'}
+          </Badge>
+        </div>
         {isLoading ? (<Skeleton className="h-40 w-full"/>) : (<>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Full Name" value={formValues.fullName} onChange={(e) => setDraft({ ...formValues, fullName: e.target.value })}/>

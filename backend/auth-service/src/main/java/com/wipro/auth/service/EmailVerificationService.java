@@ -39,8 +39,11 @@ public class EmailVerificationService {
         this.frontendBaseUrl = frontendBaseUrl;
     }
 
+    public record VerificationSendResult(boolean emailSent, String verificationUrl) {
+    }
+
     @Transactional
-    public void sendVerificationEmail(User user) {
+    public VerificationSendResult sendVerificationEmail(User user) {
         String rawToken = TokenHashUtil.generateOpaqueToken();
         EmailVerificationToken token = new EmailVerificationToken();
         token.setUserId(user.getId());
@@ -49,16 +52,18 @@ public class EmailVerificationService {
         token.setUsed(false);
         tokenRepository.save(token);
 
+        String link = frontendBaseUrl + "/verify-email?token=" + rawToken;
         if (emailService.isConfigured()) {
-            String link = frontendBaseUrl + "/verify-email?token=" + rawToken;
             try {
                 emailService.sendEmailVerificationLink(user.getEmail(), user.getUsername(), link);
+                return new VerificationSendResult(true, link);
             } catch (MailException ex) {
                 log.warn("Failed to send verification email to {}: {}", user.getEmail(), ex.getMessage());
+                return new VerificationSendResult(false, link);
             }
-        } else {
-            log.info("SMTP not configured; email verification generated for userId={}", user.getId());
         }
+        log.info("SMTP not configured; email verification link generated for userId={}: {}", user.getId(), link);
+        return new VerificationSendResult(false, link);
     }
 
     @Transactional

@@ -268,6 +268,47 @@ class AuthIntegrationTests {
         return userRepository.save(user);
     }
 
+    @Test
+    void registrationGeneratesVerificationLinkAndFixed3HourSessionMetadata() throws Exception {
+        Map<String, Object> body = Map.of(
+                "username", "Meera Buyer",
+                "email", "meera.verify@example.com",
+                "phone", "+919876501234",
+                "role", "CUSTOMER",
+                "password", "StrongPass1@",
+                "confirmPassword", "StrongPass1@"
+        );
+
+        MvcResult regResult = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.emailVerificationRequired").value(true))
+                .andExpect(jsonPath("$.verificationUrl").isNotEmpty())
+                .andReturn();
+
+        String verificationUrl = objectMapper.readTree(regResult.getResponse().getContentAsString())
+                .get("verificationUrl").asText();
+        String token = verificationUrl.substring(verificationUrl.indexOf("token=") + 6);
+
+        mockMvc.perform(post("/api/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("token", token))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Email address verified successfully."));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "meera.verify@example.com",
+                                "password", "StrongPass1@"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailVerified").value(true))
+                .andExpect(jsonPath("$.loginAt").isNumber())
+                .andExpect(jsonPath("$.sessionMaxAgeSeconds").value(10800));
+    }
+
     private String loginAndGetToken(String email, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
