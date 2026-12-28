@@ -16,6 +16,49 @@ services:
       timeout: 5s
       retries: 10
 
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: estatehub-kafka
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  discovery-server:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.service
+      args:
+        MODULE_NAME: discovery-server
+    container_name: estatehub-discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_PORT: 8761
+      EUREKA_HOSTNAME: discovery-server
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   api-gateway:
     build:
       context: ./backend
@@ -27,22 +70,33 @@ services:
       - "9000:9000"
     environment:
       GATEWAY_PORT: 9000
-      AUTH_SERVICE_URL: http://auth-service:9001
-      USER_SERVICE_URL: http://user-service:9002
-      PROPERTY_SERVICE_URL: http://property-service:9003
-      SEARCH_SERVICE_URL: http://search-service:9004
-      ENQUIRY_SERVICE_URL: http://enquiry-service:9005
-      VISIT_SERVICE_URL: http://visit-service:9006
-      NOTIFICATION_SERVICE_URL: http://notification-service:9007
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
+      AUTH_SERVICE_URL: lb://auth-service
+      USER_SERVICE_URL: lb://user-service
+      PROPERTY_SERVICE_URL: lb://property-service
+      SEARCH_SERVICE_URL: lb://search-service
+      ENQUIRY_SERVICE_URL: lb://enquiry-service
+      VISIT_SERVICE_URL: lb://visit-service
+      NOTIFICATION_SERVICE_URL: lb://notification-service
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5174}
     depends_on:
-      - auth-service
-      - user-service
-      - property-service
-      - search-service
-      - enquiry-service
-      - visit-service
-      - notification-service
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      property-service:
+        condition: service_started
+      search-service:
+        condition: service_started
+      enquiry-service:
+        condition: service_started
+      visit-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
 
   auth-service:
     build:
@@ -68,8 +122,12 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-true}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
         condition: service_healthy
 
   user-service:
@@ -89,8 +147,12 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
         condition: service_healthy
 
   property-service:
@@ -110,10 +172,14 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     volumes:
       - property_uploads:/app/uploads
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
         condition: service_healthy
 
   search-service:
@@ -133,8 +199,12 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       PROPERTY_SERVICE_URL: http://property-service:9003
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
         condition: service_healthy
       property-service:
         condition: service_started
@@ -156,8 +226,17 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_NOTIFICATIONS_TOPIC: ${KAFKA_NOTIFICATIONS_TOPIC:-estatehub.notifications}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   visit-service:
@@ -179,8 +258,17 @@ services:
       JWT_SECRET: ${JWT_SECRET:-estatehub-dev-only-change-this-256-bit-secret-key-before-production}
       NOTIFICATION_SERVICE_URL: http://notification-service:9007
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-estatehub-internal-service-dev-key}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_NOTIFICATIONS_TOPIC: ${KAFKA_NOTIFICATIONS_TOPIC:-estatehub.notifications}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   notification-service:
@@ -204,8 +292,17 @@ services:
       MAIL_NOTIFICATIONS_ENABLED: ${MAIL_NOTIFICATIONS_ENABLED:-false}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_NOTIFICATIONS_TOPIC: ${KAFKA_NOTIFICATIONS_TOPIC:-estatehub.notifications}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
     depends_on:
       mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   frontend:

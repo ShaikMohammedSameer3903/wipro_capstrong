@@ -1,8 +1,9 @@
-# Starts all 8 EstateHub Spring Boot microservices in the background (ports 9000-9007)
+# Starts Eureka discovery-server (8761) and all 8 EstateHub Spring Boot microservices (9000-9007)
 $ErrorActionPreference = 'Stop'
 
 $backendDir = 'd:\wipro-cp\backend'
 $services = @(
+    @{ Name = 'discovery-server';     Port = 8761 },
     @{ Name = 'auth-service';         Port = 9001 },
     @{ Name = 'user-service';         Port = 9002 },
     @{ Name = 'property-service';     Port = 9003 },
@@ -33,13 +34,13 @@ foreach ($svc in $services) {
 }
 
 Write-Host ''
-Write-Host 'Waiting for services to become healthy (about 20-30 seconds)...' -ForegroundColor Cyan
-$deadline = (Get-Date).AddSeconds(60)
+Write-Host 'Waiting for services to become healthy (about 30-60 seconds)...' -ForegroundColor Cyan
+$deadline = (Get-Date).AddSeconds(120)
 foreach ($svc in $services) {
     $ok = $false
     while ((Get-Date) -lt $deadline) {
         try {
-            $res = Invoke-RestMethod -Uri "http://localhost:$($svc.Port)/actuator/health" -TimeoutSec 2
+            $res = Invoke-RestMethod -Uri "http://127.0.0.1:$($svc.Port)/actuator/health" -TimeoutSec 2
             if ($res.status -eq 'UP') {
                 $ok = $true
                 break

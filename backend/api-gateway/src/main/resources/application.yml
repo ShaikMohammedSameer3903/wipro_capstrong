@@ -1,6 +1,6 @@
 spring:
   config:
-    import: optional:file:.env[.properties],optional:file:../.env[.properties]
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
   application:
     name: api-gateway
   cloud:
@@ -25,33 +25,44 @@ spring:
             allowCredentials: true
       routes:
         - id: auth-service
-          uri: ${AUTH_SERVICE_URL:http://localhost:9001}
+          uri: ${AUTH_SERVICE_URL:lb://auth-service}
           predicates:
             - Path=/api/auth/**,/oauth2/**,/login/oauth2/**
         - id: user-service
-          uri: ${USER_SERVICE_URL:http://localhost:9002}
+          uri: ${USER_SERVICE_URL:lb://user-service}
           predicates:
             - Path=/api/users/**,/api/agents/**,/api/admin/users/**,/api/admin/agents/**
         - id: property-service
-          uri: ${PROPERTY_SERVICE_URL:http://localhost:9003}
+          uri: ${PROPERTY_SERVICE_URL:lb://property-service}
           predicates:
             - Path=/api/properties/**,/api/categories/**,/api/admin/properties/**,/api/admin/categories/**
         - id: search-service
-          uri: ${SEARCH_SERVICE_URL:http://localhost:9004}
+          uri: ${SEARCH_SERVICE_URL:lb://search-service}
           predicates:
             - Path=/api/search/**
         - id: enquiry-service
-          uri: ${ENQUIRY_SERVICE_URL:http://localhost:9005}
+          uri: ${ENQUIRY_SERVICE_URL:lb://enquiry-service}
           predicates:
             - Path=/api/enquiries/**,/api/agent/enquiries/**,/api/admin/enquiries/**
         - id: visit-service
-          uri: ${VISIT_SERVICE_URL:http://localhost:9006}
+          uri: ${VISIT_SERVICE_URL:lb://visit-service}
           predicates:
             - Path=/api/visits/**,/api/agent/visits/**,/api/agent/availability/**,/api/admin/visits/**
         - id: notification-service
-          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:9007}
+          uri: ${NOTIFICATION_SERVICE_URL:lb://notification-service}
           predicates:
             - Path=/api/notifications/**,/api/admin/notifications/**,/ws/notifications/**
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
 
 server:
   port: ${GATEWAY_PORT:9000}

@@ -21,9 +21,14 @@ public class EnquiryDomainService {
     );
 
     private final EnquiryRepository enquiryRepository;
+    private final NotificationEventPublisher notificationPublisher;
 
-    public EnquiryDomainService(EnquiryRepository enquiryRepository) {
+    public EnquiryDomainService(
+            EnquiryRepository enquiryRepository,
+            NotificationEventPublisher notificationPublisher
+    ) {
         this.enquiryRepository = enquiryRepository;
+        this.notificationPublisher = notificationPublisher;
     }
 
     @Transactional
@@ -52,7 +57,19 @@ public class EnquiryDomainService {
             enquiry.setIdempotencyKey(req.idempotencyKey().trim());
         }
 
-        return toDto(enquiryRepository.save(enquiry));
+        Enquiry saved = enquiryRepository.save(enquiry);
+        notificationPublisher.publishEnquiryNotification(
+                saved.getAgentId(),
+                saved.getAgentEmail(),
+                "AGENT",
+                "ENQUIRY_CREATED",
+                "New Property Enquiry: " + saved.getPropertyCode(),
+                saved.getCustomerName() + " enquired about " + saved.getPropertyTitle() + ".",
+                saved.getId(),
+                "/agent/enquiries",
+                "enq-created-" + saved.getId()
+        );
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -99,7 +116,20 @@ public class EnquiryDomainService {
             addResponseEntity(enquiry, req.responseText().trim(), principal);
         }
 
-        return toDto(enquiryRepository.save(enquiry));
+        Enquiry saved = enquiryRepository.save(enquiry);
+        boolean notifyAgent = saved.getCustomerId().equals(principal.userId());
+        notificationPublisher.publishEnquiryNotification(
+                notifyAgent ? saved.getAgentId() : saved.getCustomerId(),
+                notifyAgent ? saved.getAgentEmail() : saved.getCustomerEmail(),
+                notifyAgent ? "AGENT" : "CUSTOMER",
+                "ENQUIRY_STATUS",
+                "Enquiry Status Updated: " + saved.getPropertyCode(),
+                "Enquiry status changed to " + saved.getStatus() + " for " + saved.getPropertyTitle() + ".",
+                saved.getId(),
+                notifyAgent ? "/agent/enquiries" : "/customer/enquiries",
+                "enq-status-" + saved.getId() + "-" + saved.getStatus() + "-" + saved.getResponses().size()
+        );
+        return toDto(saved);
     }
 
     @Transactional
@@ -118,7 +148,21 @@ public class EnquiryDomainService {
         if (isAssignedAgent(enquiry, principal) && "NEW".equals(enquiry.getStatus())) {
             enquiry.setStatus("CONTACTED");
         }
-        return toDto(enquiryRepository.save(enquiry));
+        Enquiry saved = enquiryRepository.save(enquiry);
+        boolean notifyCustomer = isAssignedAgent(saved, principal);
+        notificationPublisher.publishEnquiryNotification(
+                notifyCustomer ? saved.getCustomerId() : saved.getAgentId(),
+                notifyCustomer ? saved.getCustomerEmail() : saved.getAgentEmail(),
+                notifyCustomer ? "CUSTOMER" : "AGENT",
+                "ENQUIRY_REPLY",
+                "New Enquiry Reply: " + saved.getPropertyCode(),
+                (notifyCustomer ? saved.getAgentName() : saved.getCustomerName())
+                        + " replied on " + saved.getPropertyTitle() + ".",
+                saved.getId(),
+                notifyCustomer ? "/customer/enquiries" : "/agent/enquiries",
+                "enq-reply-" + saved.getId() + "-" + saved.getResponses().size()
+        );
+        return toDto(saved);
     }
 
     private boolean isAssignedAgent(Enquiry enquiry, AuthenticatedPrincipal principal) {
