@@ -1,27 +1,32 @@
 # EstateHub — System Architecture
 
-## 1. Architectural Pattern: Microservices + API Gateway
+## 1. Architectural Pattern: Microservices + API Gateway + Service Discovery + Kafka
 
-EstateHub follows a **Database-per-Service** microservice architecture behind a single **Spring Cloud Gateway** (`http://localhost:8080`). The React + TypeScript frontend only interacts with the Gateway (`VITE_GATEWAY_URL=http://localhost:8080/api`) and Auth endpoints (`/api/auth/**`), ensuring clean separation of concerns.
+EstateHub follows a **Database-per-Service** microservice architecture behind **Spring Cloud Gateway** (`http://localhost:9000`) and **Netflix Eureka** (`http://localhost:8761`), with **Apache Kafka** (`localhost:9092`) for asynchronous notification events. The React SPA only interacts with the Gateway (`VITE_GATEWAY_URL=http://localhost:9000/api`), ensuring clean separation of concerns.
 
 ```mermaid
 flowchart TB
     subgraph Client
-        React["React 19 + TypeScript + Vite SPA"]
+        React["React 19 + Vite SPA :5174"]
     end
 
-    subgraph Edge
-        GW["Spring Cloud API Gateway :8080"]
+    subgraph Edge_And_Discovery
+        GW["Spring Cloud API Gateway :9000"]
+        EUREKA["Netflix Eureka Discovery :8761"]
     end
 
     subgraph Services
-        Auth["auth-service :8082"]
-        User["user-service :8083"]
-        Prop["property-service :8084"]
-        Search["search-service :8085"]
-        Enq["enquiry-service :8086"]
-        Visit["visit-service :8087"]
-        Notif["notification-service :8088"]
+        Auth["auth-service :9001"]
+        User["user-service :9002"]
+        Prop["property-service :9003"]
+        Search["search-service :9004"]
+        Enq["enquiry-service :9005"]
+        Visit["visit-service :9006"]
+        Notif["notification-service :9007"]
+    end
+
+    subgraph Messaging
+        Kafka["Apache Kafka :9092 (estatehub.notifications)"]
     end
 
     subgraph Data
@@ -35,6 +40,7 @@ flowchart TB
     end
 
     React --> GW
+    GW -. "lb:// lookup" .-> EUREKA
     GW --> Auth --> DB1
     GW --> User --> DB2
     GW --> Prop --> DB3
@@ -42,8 +48,10 @@ flowchart TB
     GW --> Enq --> DB5
     GW --> Visit --> DB6
     GW --> Notif --> DB7
-    Search -. "REST Search Query" .-> Prop
-    Visit -. "REST Notification Event (X-Internal-Secret)" .-> Notif
+    Search -. "REST via DiscoveryClient" .-> Prop
+    Enq -. "Kafka Event" .-> Kafka
+    Visit -. "Kafka Event (REST Fallback)" .-> Kafka
+    Kafka -. "@KafkaListener" .-> Notif
 ```
 
 ---

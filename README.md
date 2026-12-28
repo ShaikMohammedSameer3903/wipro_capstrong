@@ -6,10 +6,10 @@ EstateHub is a production-style full-stack **Real Estate Property Management Sys
 
 ## Technology Stack
 
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router DOM, TanStack Query, React Hook Form + Zod, Axios, Lucide React, Leaflet + OpenStreetMap
-- **Backend:** Java 21, Spring Boot 3.2.5 microservices, Spring Cloud Gateway, Spring Security + JWT + Google OAuth 2.0, Spring Data JPA / Hibernate, Bean Validation, Spring WebSocket, Spring Mail, Springdoc OpenAPI / Swagger
-- **Database:** MySQL 8+ (isolated Database-per-Service schemas) with Flyway migrations (H2 in MySQL compatibility mode for fast isolated test runs)
-- **Testing & Tooling:** JUnit 5, Mockito, Spring Boot Test (`MockMvc`), Vitest + React Testing Library, Docker & Docker Compose
+- **Frontend:** React 19, JavaScript (JSX), Vite 8, Tailwind CSS v4, React Router DOM, TanStack Query, React Hook Form + Zod, Axios, Lucide React, Leaflet + OpenStreetMap
+- **Backend:** Java 21, Spring Boot 3.2.5 microservices, Spring Cloud Gateway, Netflix Eureka Service Discovery, Apache Kafka (`spring-kafka`), Spring Security + JWT + Google OAuth 2.0 + WebAuthn, Spring Data JPA / Hibernate, Bean Validation, Spring WebSocket, Spring Mail, Springdoc OpenAPI / Swagger
+- **Database & Messaging:** MySQL 8+ (isolated Database-per-Service schemas) with Flyway migrations (H2 in MySQL compatibility mode for tests), Apache Kafka 3.7 (KRaft) for asynchronous notification events
+- **Testing & Tooling:** JUnit 5, Mockito, Spring Boot Test (`MockMvc`), `@EmbeddedKafka`, Vitest + React Testing Library, Docker & Docker Compose
 
 ---
 
@@ -17,17 +17,20 @@ EstateHub is a production-style full-stack **Real Estate Property Management Sys
 
 ```mermaid
 flowchart LR
-    UI["React + TypeScript SPA (5173)"] --> GW["API Gateway (8080)"]
+    UI["React SPA (5174)"] --> GW["API Gateway (9000)"]
     UI -. "WebSocket (/ws/notifications)" .-> GW
-    GW --> AUTH["auth-service (8082) -> wipro-db"]
-    GW --> USER["user-service (8083) -> estatehub_users"]
-    GW --> PROP["property-service (8084) -> estatehub_properties"]
-    GW --> SEARCH["search-service (8085) -> estatehub_search"]
-    GW --> ENQ["enquiry-service (8086) -> estatehub_enquiries"]
-    GW --> VISIT["visit-service (8087) -> estatehub_visits"]
-    GW --> NOTIF["notification-service (8088) -> estatehub_notifications"]
+    GW -. "Service Lookup" .-> EUREKA["discovery-server / Eureka (8761)"]
+    GW --> AUTH["auth-service (9001) -> wipro-db"]
+    GW --> USER["user-service (9002) -> estatehub_users"]
+    GW --> PROP["property-service (9003) -> estatehub_properties"]
+    GW --> SEARCH["search-service (9004) -> estatehub_search"]
+    GW --> ENQ["enquiry-service (9005) -> estatehub_enquiries"]
+    GW --> VISIT["visit-service (9006) -> estatehub_visits"]
+    GW --> NOTIF["notification-service (9007) -> estatehub_notifications"]
     SEARCH -- "REST /api/properties/search" --> PROP
-    VISIT -- "REST /api/notifications/internal" --> NOTIF
+    ENQ -- "Kafka (estatehub.notifications)" --> KAFKA["Apache Kafka (9092)"]
+    VISIT -- "Kafka / REST Fallback" --> KAFKA
+    KAFKA --> NOTIF
 ```
 
 ---
@@ -36,14 +39,15 @@ flowchart LR
 
 | Service | Port | Owned Database | Core Responsibilities |
 | :--- | :--- | :--- | :--- |
-| `api-gateway` | `9000` | — | Single entrypoint, CORS configuration, path-based routing |
-| `auth-service` | `9001` | `wipro-db` | Registration, BCrypt login, JWT + Refresh rotation, Google OAuth2, email verify, password reset, admin user governance, audit logs, system settings |
+| `discovery-server` | `8761` | — | Netflix Eureka Service Discovery registry for all microservices |
+| `api-gateway` | `9000` | — | Single entrypoint, CORS configuration, Eureka `lb://` path-based routing |
+| `auth-service` | `9001` | `wipro-db` | Registration, BCrypt login, JWT + Refresh rotation, Google OAuth2, WebAuthn, email verify, password reset, admin user governance, audit logs, system settings |
 | `user-service` | `9002` | `estatehub_users` | Customer profiles, Agent profiles, RERA verification, Saved Favourites, Property Comparison |
-| `property-service` | `9003` | `estatehub_properties` | Property CRUD, image upload/serving, measurements, legal documents, ownership history, categories, admin approvals |
-| `search-service` | `9004` | `estatehub_search` | Multi-criteria search & sorting proxy to `property-service` + search analytics logs |
-| `enquiry-service` | `9005` | `estatehub_enquiries` | Idempotent customer enquiries, agent responses, status tracking |
-| `visit-service` | `9006` | `estatehub_visits` | Weekly agent availability, slot calculation, atomic conflict-locked visit booking, rescheduling, cancellation |
-| `notification-service` | `9007` | `estatehub_notifications` | In-app notifications, optional SMTP mail alerts, WebSocket push (`/ws/notifications`) |
+| `property-service` | `9003` | `estatehub_properties` | Property CRUD, image upload/serving, measurements, legal documents, ownership history, HomeFit 360, categories, admin approvals |
+| `search-service` | `9004` | `estatehub_search` | Multi-criteria search & sorting proxy to `property-service` via Eureka + search analytics logs |
+| `enquiry-service` | `9005` | `estatehub_enquiries` | Idempotent customer enquiries, agent responses, status tracking, Kafka notification publisher |
+| `visit-service` | `9006` | `estatehub_visits` | Weekly agent availability, slot calculation, atomic conflict-locked visit booking, rescheduling, cancellation, Kafka/REST alerts |
+| `notification-service` | `9007` | `estatehub_notifications` | Kafka consumer (`estatehub.notifications`), in-app notifications, optional SMTP mail alerts, WebSocket push (`/ws/notifications`) |
 
 ---
 
@@ -75,13 +79,14 @@ flowchart LR
    .\mvnw.cmd test
    .\mvnw.cmd package -DskipTests
    ```
-4. Start the services (ports `9000`–`9007`) and start the frontend:
+4. Start all backend services (`8761` + `9000`–`9007`) and start the frontend (`5174`):
    ```powershell
+   .\start-backend.ps1
    cd frontend
    npm install
    npm run dev
    ```
-5. Open **http://localhost:5174** in your browser.
+5. Open **http://localhost:5174** in your browser (Eureka dashboard: **http://localhost:8761**).
 
 ### Option B — Full Stack via Docker Compose
 
@@ -92,6 +97,8 @@ docker compose up --build
 
 - **Frontend:** `http://localhost:5174`
 - **API Gateway:** `http://localhost:9000`
+- **Eureka Service Discovery:** `http://localhost:8761`
+- **Apache Kafka Broker:** `localhost:9092` (topic: `estatehub.notifications`)
 - **Swagger UIs:** `http://localhost:<service-port>/swagger-ui.html` (e.g. `9003`, `9006`, `9007`)
 
 ---
